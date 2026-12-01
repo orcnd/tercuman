@@ -33,7 +33,7 @@ class Conversation(
         fun level(value: Float) {}
     }
 
-    enum class Kind { HEARD, TYPED, TRANSLATED }
+    enum class Kind { HEARD, TYPED, TRANSLATED, PRICE }
 
     private sealed interface Job
     private class Audio(val samples: FloatArray, val side: Side = Side.ANY) : Job
@@ -59,6 +59,9 @@ class Conversation(
         set(value) { field = value; ui.partnerChanged(value) }
 
     val isTalking get() = ptt.isRecording
+
+    /** Lira per dirham for the price line, or null until the owner sets it (💱). */
+    var aedToTry: Double? = null
 
     /** Noise filter mix, 0..1 (debug builds only change it). */
     var denoiseMix = CleanAudio.DEFAULT_MIX
@@ -162,6 +165,10 @@ class Conversation(
         Log.i(TAG, "translated ${from}->${to}: ${out.text}")
         Log.i(TAG, "translation engine=${out.engine} ms=${out.millis} fallback=${out.fellBack}")
         ui.show(to, out.text, Kind.TRANSLATED)
+        Numbers.priceLine((Numbers.prices(text) + Numbers.prices(out.text)).distinct(), aedToTry)?.let {
+            Log.i(TAG, "price $it")
+            ui.show(Lang.TR, it, Kind.PRICE)
+        }
         lastTranslation[to] = out.text
         speak(out.text, to)
         ui.status(idleText())

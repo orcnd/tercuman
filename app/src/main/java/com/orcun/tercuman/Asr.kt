@@ -51,9 +51,12 @@ class Asr(private val models: ModelStore) {
         ),
     )
 
-    private fun run(r: OfflineRecognizer, samples: FloatArray): Pair<String, String> {
+    private fun run(r: OfflineRecognizer, samples: FloatArray, whisper: Boolean = false): Pair<String, String> {
         val stream = r.createStream()
         try {
+            // sherpa-onnx stops Whisper at 6 tokens per second of audio by default, which cut the end off fast
+            // Turkish sentences (3 of 3 on the desktop check, #25). Silence never gets here (VAD check first).
+            if (whisper) stream.setOption("max_tokens_per_second", MAX_TOKENS_PER_SECOND)
             stream.acceptWaveform(samples, 16000)
             r.decode(stream)
             val res = r.getResult(stream)
@@ -68,7 +71,7 @@ class Asr(private val models: ModelStore) {
             whisper.setConfig(if (language.isEmpty()) auto else whisperConfig(language))
             whisperLang = language
         }
-        return run(whisper, samples)
+        return run(whisper, samples, whisper = true)
     }
 
     /**
@@ -96,4 +99,6 @@ class Asr(private val models: ModelStore) {
     }
 
     fun release() { whisper.release(); arabic.release() }
+
+    private companion object { const val MAX_TOKENS_PER_SECOND = "15" }
 }

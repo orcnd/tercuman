@@ -24,9 +24,9 @@ class Transcript(private val view: TextView, private val scroll: ScrollView, pri
         sb.setSpan(RelativeSizeSpan(0.7f), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         val textStart = sb.length
         sb.append(text)
-        if (kind == Conversation.Kind.TRANSLATED) {
+        if (kind == Conversation.Kind.TRANSLATED || kind == Conversation.Kind.PRICE) {
             sb.setSpan(StyleSpan(Typeface.BOLD), textStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(RelativeSizeSpan(1.25f), textStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(RelativeSizeSpan(if (kind == Conversation.Kind.PRICE) 1.5f else 1.25f), textStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         view.text = sb
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
@@ -38,13 +38,13 @@ class Transcript(private val view: TextView, private val scroll: ScrollView, pri
         /** Label in the language of the half it appears on. */
         fun label(lang: Lang, kind: Conversation.Kind): String = when (lang) {
             Lang.TR -> when (kind) {
-                Conversation.Kind.HEARD -> "🎤 duyulan  "; Conversation.Kind.TYPED -> "✍️ yazılan  "; Conversation.Kind.TRANSLATED -> "↪ çeviri  "
+                Conversation.Kind.HEARD -> "🎤 duyulan  "; Conversation.Kind.TYPED -> "✍️ yazılan  "; Conversation.Kind.TRANSLATED -> "↪ çeviri  "; Conversation.Kind.PRICE -> ""
             }
             Lang.AR -> when (kind) {
-                Conversation.Kind.HEARD -> "🎤 مسموع  "; Conversation.Kind.TYPED -> "✍️ مكتوب  "; Conversation.Kind.TRANSLATED -> "↪ ترجمة  "
+                Conversation.Kind.HEARD -> "🎤 مسموع  "; Conversation.Kind.TYPED -> "✍️ مكتوب  "; Conversation.Kind.TRANSLATED -> "↪ ترجمة  "; Conversation.Kind.PRICE -> ""
             }
             Lang.EN -> when (kind) {
-                Conversation.Kind.HEARD -> "🎤 heard  "; Conversation.Kind.TYPED -> "✍️ typed  "; Conversation.Kind.TRANSLATED -> "↪ translation  "
+                Conversation.Kind.HEARD -> "🎤 heard  "; Conversation.Kind.TYPED -> "✍️ typed  "; Conversation.Kind.TRANSLATED -> "↪ translation  "; Conversation.Kind.PRICE -> ""
             }
         }
     }

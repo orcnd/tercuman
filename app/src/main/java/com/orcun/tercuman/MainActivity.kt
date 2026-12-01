@@ -2,6 +2,7 @@ package com.orcun.tercuman
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -80,6 +81,8 @@ class MainActivity : Activity(), Conversation.Ui {
             val half = findViewById<View>(R.id.trHalf)
             half.rotation = if (half.rotation == 0f) 180f else 0f
         }
+        conversation.aedToTry = prefs().getFloat("aedToTry", 0f).takeIf { it > 0f }?.toDouble()
+        findViewById<Button>(R.id.rate).setOnClickListener { askRate() }
         findViewById<Button>(R.id.trReplay).setOnClickListener { conversation.replay(Lang.TR) }
         findViewById<Button>(R.id.arReplay).setOnClickListener { conversation.replay(conversation.partner) }
         findViewById<TextView>(R.id.partnerLabel).setOnClickListener {
@@ -234,6 +237,27 @@ class MainActivity : Activity(), Conversation.Ui {
         input.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_SEND) { send(); true } else false
         }
+    }
+
+    /** Lira per dirham for the 💰 price line. Typed once; offline, so the owner keeps it current. */
+    private fun askRate() {
+        val input = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            hint = "örnek: 12,4"
+            conversation.aedToTry?.let { setText(Numbers.format(it)) }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("1 dirhem (AED) kaç TL?")
+            .setMessage("Fiyatlar 💰 satırında TL karşılığıyla gösterilir. Boş bırakırsanız sadece dirhem gösterilir.")
+            .setView(input)
+            .setPositiveButton("Kaydet") { _, _ ->
+                val v = input.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
+                conversation.aedToTry = v
+                prefs().edit().putFloat("aedToTry", v?.toFloat() ?: 0f).apply()
+                status(if (v == null) "Kur silindi." else "Kur: 1 AED = ${Numbers.format(v)} TL")
+            }
+            .setNegativeButton("Vazgeç", null)
+            .show()
     }
 
     private fun prefs() = getSharedPreferences("tercuman", MODE_PRIVATE)

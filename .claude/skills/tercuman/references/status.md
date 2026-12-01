@@ -33,6 +33,12 @@
   meter above the buttons, haptic tick on press and release. Debug hook `--es side owner|partner`. 32 tests.
   Desktop: forced TR decode 2.33 s vs auto 2.51 s for three sentences; the gain is fewer misdetections, not speed.
 
+- **Round 2 `round-2-full-sentences-prices`:** #25 fixed: Whisper streams get `max_tokens_per_second=15`
+  (sherpa-onnx default 6 cut the end off 3 of 3 fast Turkish sentences on the desktop check; 15 gave all 3 whole).
+  #9 first cut: pure `Numbers` finds prices in digits (Western or Arabic-Indic, 1.250 / 12,50) and number words
+  (TR, EN, AR incl. و/ب prefixes) next to dirham/AED/TL/USD/EUR; after each translation a large 💰 line on the
+  Turkish half shows e.g. "40 AED ≈ 480 TL". 💱 button sets the lira rate (prefs, offline). 41 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

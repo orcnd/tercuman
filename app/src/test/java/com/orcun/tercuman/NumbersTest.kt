@@ -1,0 +1,64 @@
+package com.orcun.tercuman
+
+import com.orcun.tercuman.Numbers.Currency.AED
+import com.orcun.tercuman.Numbers.Currency.TRY
+import com.orcun.tercuman.Numbers.Currency.USD
+import com.orcun.tercuman.Numbers.Price
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class NumbersTest {
+
+    @Test fun arabicIndicDigitsBecomeWesternDigits() =
+        assertEquals("120 درهم و 3.5", Numbers.westernDigits("١٢٠ درهم و ٣٫٥"))
+
+    @Test fun digitsWithCurrency() {
+        assertEquals(listOf(Price(40.0, AED)), Numbers.prices("Okay, the taxi costs 40 dirhams."))
+        assertEquals(listOf(Price(40.0, AED)), Numbers.prices("Taksi 40 dirhem tutar."))
+        assertEquals(listOf(Price(120.0, AED)), Numbers.prices("آخر سعر ١٢٠ درهم"))
+        assertEquals(listOf(Price(55.0, AED)), Numbers.prices("That is AED 55 please"))
+        assertEquals(listOf(Price(12.5, USD)), Numbers.prices("It is $12.50"))
+    }
+
+    @Test fun thousandsSeparatorsAndDecimals() {
+        assertEquals(listOf(Price(1250.0, AED)), Numbers.prices("1.250 dirhem"))
+        assertEquals(listOf(Price(1250.0, AED)), Numbers.prices("1,250 dirhams"))
+        assertEquals(listOf(Price(12.5, AED)), Numbers.prices("12,50 dirhem"))
+    }
+
+    @Test fun turkishNumberWords() {
+        assertEquals(listOf(Price(40.0, AED)), Numbers.prices("Yaklaşık kırk dirhem tutar."))
+        assertEquals(listOf(Price(120.0, AED)), Numbers.prices("Son fiyat yüz yirmi dirhem."))
+        assertEquals(listOf(Price(2500.0, TRY)), Numbers.prices("iki bin beş yüz lira"))
+        assertEquals(listOf(Price(100.0, AED)), Numbers.prices("Bu çok pahalı, yüz dirhem olur mu?"))
+    }
+
+    @Test fun englishNumberWords() {
+        assertEquals(listOf(Price(40.0, AED)), Numbers.prices("It will be about forty dirhams."))
+        assertEquals(listOf(Price(125.0, AED)), Numbers.prices("one hundred and twenty five dirhams"))
+        assertEquals(listOf(Price(100.0, AED)), Numbers.prices("a hundred dirhams"))
+    }
+
+    @Test fun arabicNumberWords() {
+        assertEquals(listOf(Price(120.0, AED)), Numbers.prices("آخر سعر مئة وعشرين درهم"))
+        assertEquals(listOf(Price(100.0, AED)), Numbers.prices("هل يمكن بمئة درهم؟"))
+        assertEquals(listOf(Price(25.0, AED)), Numbers.prices("خمسة وعشرين درهم"))
+        assertEquals(listOf(Price(40.0, AED)), Numbers.prices("أربعين درهم"))
+    }
+
+    @Test fun numbersWithoutCurrencyAreNotPrices() {
+        assertEquals(emptyList<Price>(), Numbers.prices("Saat 8.30'da dört kişilik masa"))
+        assertEquals(emptyList<Price>(), Numbers.prices("Room 405 please"))
+    }
+
+    @Test fun samePriceMentionedTwiceIsListedOnce() =
+        assertEquals(listOf(Price(40.0, AED)), Numbers.prices("40 dirhem, evet 40 dirhem"))
+
+    @Test fun priceLineShowsLiraWhenARateIsSet() {
+        assertEquals("💰 40 AED ≈ 480 TL", Numbers.priceLine(listOf(Price(40.0, AED)), aedToTry = 12.0))
+        assertEquals("💰 40 AED", Numbers.priceLine(listOf(Price(40.0, AED)), aedToTry = null))
+        assertEquals("💰 1.250 AED ≈ 15.000 TL", Numbers.priceLine(listOf(Price(1250.0, AED)), aedToTry = 12.0))
+        assertEquals("💰 12,5 AED ≈ 150 TL · 300 TL", Numbers.priceLine(listOf(Price(12.5, AED), Price(300.0, TRY)), 12.0))
+        assertEquals(null, Numbers.priceLine(emptyList(), 12.0))
+    }
+}

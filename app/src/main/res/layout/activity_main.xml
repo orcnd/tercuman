@@ -104,6 +104,12 @@
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:text="⇅" />
+            <Button
+                android:id="@+id/rate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:text="💱" />
         </LinearLayout>
 
         <TextView
