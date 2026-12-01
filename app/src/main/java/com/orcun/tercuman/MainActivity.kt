@@ -316,11 +316,36 @@ class MainActivity : Activity(), Conversation.Ui {
         findViewById<TextView>(R.id.partnerLabel).text = if (ar) "العربية  ⇄ EN" else "ENGLISH  ⇄ عربي"
         findViewById<Button>(R.id.arReplay).text = if (ar) "🔊 إعادة" else "🔊 Repeat"
         talkPartner.text = if (ar) "🎤 عربي" else "🎤 English"
+        fillQuickReplies(lang)
         findViewById<Button>(R.id.arSend).text = if (ar) "ترجم" else "Translate"
         findViewById<EditText>(R.id.arInput).apply {
             hint = if (ar) "اكتب بالعربية…" else "Type in English…"
             textDirection = if (lang.rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
         }
+    }
+
+    /** Chips under the other person's log: the 🔢 price pad and quick answers, in their language. */
+    private fun fillQuickReplies(lang: Lang) {
+        val row = findViewById<android.widget.LinearLayout>(R.id.quick)
+        row.removeAllViews()
+        fun chip(label: String, onTap: () -> Unit) = row.addView(Button(this, null, android.R.attr.buttonStyleSmall).apply {
+            text = label; isAllCaps = false; setOnClickListener { onTap() }
+        })
+        chip("🔢") { askPartnerPrice(lang) }
+        QuickReplies.all.forEach { r -> chip(r.label(lang)) { conversation.partnerReply(r) } }
+    }
+
+    private fun askPartnerPrice(lang: Lang) {
+        val input = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            textSize = 32f
+            gravity = android.view.Gravity.CENTER
+        }
+        AlertDialog.Builder(this).setTitle(QuickReplies.pricePadTitle(lang)).setView(input)
+            .setPositiveButton(if (lang == Lang.AR) "تم" else "OK") { _, _ ->
+                input.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { conversation.partnerPrice(it) }
+            }
+            .show()
     }
 
     override fun show(lang: Lang, text: String, kind: Conversation.Kind) {

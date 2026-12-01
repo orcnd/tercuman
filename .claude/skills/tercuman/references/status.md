@@ -73,6 +73,12 @@
   "Molov dej mi rejc", "Gord Solca", Sharjah heard as Arabic script, "gold su kindera". No change to any of 100+
   eval and phrasebook sentences (unit test). 65 tests.
 
+- **Round 8 `round-8-partner-quick-replies`:** a row of one-tap answers on the other person's half, in their
+  language (yes, no, OK, one moment, I don't know, not available, follow me, thank you): the Turkish meaning is
+  shown and read to the owner at once, no recognition or translation. A price pad lets a seller type the price;
+  the owner sees and hears "Fiyat: 45 dirhem." with the lira line. Answers and their Turkish are hand written
+  (`QuickReplies`). 67 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

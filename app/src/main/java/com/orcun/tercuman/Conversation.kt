@@ -41,6 +41,8 @@ class Conversation(
     private class Audio(val samples: FloatArray, val side: Side = Side.ANY) : Job
     private class Typed(val text: String, val lang: Lang) : Job
     private class Phrase(val phrase: Phrasebook.Phrase) : Job
+    /** The other person tapped a quick answer or typed a price: [shown] on their half, [said] to the owner. */
+    private class Partner(val shown: String, val said: String) : Job
 
     private val jobs = Channel<Job>(capacity = 8)
     private val asrExecutor = Executors.newSingleThreadExecutor()
@@ -120,6 +122,14 @@ class Conversation(
     /** A phrasebook entry: shown on both halves and spoken in the partner's language, no recognition or translation. */
     fun sayPhrase(p: Phrasebook.Phrase) { jobs.trySend(Phrase(p)) }
 
+    /** A one-tap answer from the other person. */
+    fun partnerReply(r: QuickReplies.Reply) { jobs.trySend(Partner(r.label(partner), r.tr)) }
+
+    /** A price typed by the other person on the 🔢 pad. */
+    fun partnerPrice(amount: Double) {
+        jobs.trySend(Partner(QuickReplies.priceForPartner(amount, partner), QuickReplies.priceForOwner(amount)))
+    }
+
     /** A translation restored from the saved history, so 🔊 works after a restart. */
     fun remember(lang: Lang, text: String) { lastTranslation[lang] = text }
 
@@ -172,6 +182,15 @@ class Conversation(
     }
 
     private suspend fun process(job: Job) {
+        if (job is Partner) {
+            ui.show(partner, job.shown, Kind.TYPED)
+            ui.show(Lang.TR, job.said, Kind.TRANSLATED)
+            lastTranslation[Lang.TR] = job.said
+            Numbers.priceLine(Numbers.prices(job.said), aedToTry)?.let { ui.show(Lang.TR, it, Kind.PRICE) }
+            speak(job.said, Lang.TR)
+            ui.status(idleText())
+            return
+        }
         if (job is Phrase) {
             val to = partner
             val text = job.phrase.text(to)
@@ -183,7 +202,7 @@ class Conversation(
             return
         }
         val (text, from) = when (job) {
-            is Phrase -> return
+            is Phrase, is Partner -> return
             is Typed -> job.text to job.lang
             is Audio -> {
                 if (Clip.tooShort(job.samples)) { ui.status(HOLD_TEXT); return }
