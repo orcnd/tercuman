@@ -47,6 +47,11 @@
   second talk button is ignored while one is held, prices: "5 bin dirhem" = 5.000, "İki yüz elli" = 250, spoken
   ranges ("beş on lira") keep the last value, "AED on arrival" is not a price. 47 tests.
 
+- **Round 4 `round-4-history-share-volume`:** the conversation is saved on the phone (`files/history.tsv`, newest
+  200 entries, escaped TSV) and restored on start; 🗑 now opens a menu: share as text (Android share sheet) or
+  clear screen and saved history. #6 first half: a warning in the status line when media volume is off or under a
+  fifth of max, at start and each time the phone speaks (the airplane self-test is still open). 52 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

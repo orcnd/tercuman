@@ -31,6 +31,8 @@ class Conversation(
         fun partnerChanged(lang: Lang)
         /** Mic loudness 0..1 while a talk button is held. */
         fun level(value: Float) {}
+        /** A warning when the phone would speak too quietly to be heard, else null. */
+        fun volumeWarning(): String? = null
     }
 
     enum class Kind { HEARD, TYPED, TRANSLATED, PRICE }
@@ -190,7 +192,7 @@ class Conversation(
     /** Speaks and waits until done or until the talk button is pressed. */
     private suspend fun speak(text: String, lang: Lang) {
         if (isTalking) return // the user is already talking again; 🔊 replays it later
-        ui.status("🔊 Okunuyor…")
+        ui.status("🔊 Okunuyor…" + (ui.volumeWarning()?.let { "\n$it" } ?: ""))
         voice.speak(text, lang)
     }
 

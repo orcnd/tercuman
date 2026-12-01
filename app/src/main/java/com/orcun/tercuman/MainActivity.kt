@@ -38,6 +38,7 @@ class MainActivity : Activity(), Conversation.Ui {
     private lateinit var talkTr: Button
     private lateinit var talkPartner: Button
     private lateinit var level: ProgressBar
+    private val history by lazy { History(java.io.File(filesDir, "history.tsv")) }
     /** The talk button being held; the other one is ignored until it is let go. */
     private var activeTalk: Button? = null
     private lateinit var setup: Button
@@ -88,9 +89,7 @@ class MainActivity : Activity(), Conversation.Ui {
         findViewById<Button>(R.id.trBig).setOnClickListener { showBig(trLog) }
         findViewById<Button>(R.id.arBig).setOnClickListener { showBig(partnerLog) }
         findViewById<Button>(R.id.phrases).setOnClickListener { pickCategory() }
-        findViewById<Button>(R.id.clear).setOnClickListener {
-            trLog.clear(); partnerLog.clear(); conversation.clearHistory(); status("Konuşma temizlendi.")
-        }
+        findViewById<Button>(R.id.clear).setOnClickListener { historyMenu() }
         findViewById<Button>(R.id.trReplay).setOnClickListener { conversation.replay(Lang.TR) }
         findViewById<Button>(R.id.arReplay).setOnClickListener { conversation.replay(conversation.partner) }
         findViewById<TextView>(R.id.partnerLabel).setOnClickListener {
@@ -99,6 +98,7 @@ class MainActivity : Activity(), Conversation.Ui {
         wireInput(R.id.trInput, R.id.trSend) { Lang.TR }
         wireInput(R.id.arInput, R.id.arSend) { conversation.partner }
         conversation.partner = Lang.AR
+        history.load().forEach { (if (it.lang == Lang.TR) trLog else partnerLog).append(it.lang, it.text, it.kind) }
 
         conversation.start()
         refreshReadiness()
@@ -145,7 +145,7 @@ class MainActivity : Activity(), Conversation.Ui {
             if (setupFlow.running) return@launch
             if (m.isEmpty) {
                 setup.visibility = View.GONE
-                if (!conversation.isTalking) status(Conversation.READY_TEXT)
+                if (!conversation.isTalking) status(Conversation.READY_TEXT + (volumeWarning()?.let { "\n$it" } ?: ""))
                 conversation.preload()
             } else {
                 setup.visibility = View.VISIBLE
@@ -318,8 +318,34 @@ class MainActivity : Activity(), Conversation.Ui {
         }
     }
 
-    override fun show(lang: Lang, text: String, kind: Conversation.Kind) =
+    override fun show(lang: Lang, text: String, kind: Conversation.Kind) {
         (if (lang == Lang.TR) trLog else partnerLog).append(lang, text, kind)
+        runCatching { history.add(History.Entry(System.currentTimeMillis(), lang, kind, text)) }
+            .onFailure { Log.w(TAG, "history write failed", it) }
+    }
+
+    override fun volumeWarning(): String? {
+        val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+        val s = android.media.AudioManager.STREAM_MUSIC
+        return VolumeCheck.warning(am.getStreamVolume(s), am.getStreamMaxVolume(s))
+    }
+
+    /** 🗑: share the conversation as text, or clear it (screen and saved history). */
+    private fun historyMenu() {
+        AlertDialog.Builder(this).setTitle("Konuşma")
+            .setItems(arrayOf("📤 Metin olarak paylaş", "🗑 Temizle")) { _, i ->
+                if (i == 0) {
+                    val text = History.render(history.load())
+                    if (text.isBlank()) { status("Paylaşılacak konuşma yok."); return@setItems }
+                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Konuşmayı paylaş"))
+                } else {
+                    trLog.clear(); partnerLog.clear(); conversation.clearHistory(); history.clear()
+                    status("Konuşma temizlendi.")
+                }
+            }
+            .setNegativeButton("Vazgeç", null)
+            .show()
+    }
 
     override fun onPause() {
         activeTalk?.let { conversation.stopTalking(); talkLook(it, false) }
