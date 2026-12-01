@@ -52,6 +52,13 @@
   clear screen and saved history. #6 first half: a warning in the status line when media volume is off or under a
   fifth of max, at start and each time the phone speaks (the airplane self-test is still open). 52 tests.
 
+- **Round 5 `round-5-self-test`:** #6 second half: one ⋯ menu (share, clear, dirham rate, self-test) replaces the
+  clear and rate buttons. "Kendini sına" speaks one TR, AR and EN sentence with Supertonic into memory, resamples to 16 kHz, hears
+  it through the noise filter and Whisper (auto language) and translates it; report per language with times,
+  similarity and whether the phone was really offline. Debug hook `--ez selftest true` logs `selftest report`.
+  Desktop round trip: language right 3/3, TR and EN text exact, AR one letter off (Moonshine runs on the phone).
+  57 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

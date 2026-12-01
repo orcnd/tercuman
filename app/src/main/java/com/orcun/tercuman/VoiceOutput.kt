@@ -42,6 +42,14 @@ class VoiceOutput(private val models: ModelStore, private val speaker: Speaker) 
         }
     }
 
+    /** Neural voice samples and their rate for [text], or null when the models are missing or it takes too long. */
+    suspend fun synthesize(text: String, lang: Lang): Pair<FloatArray, Int>? {
+        if (!models.isReady()) return null
+        return withTimeoutOrNull(30_000) {
+            withContext(thread) { (neural ?: NeuralVoice(models).also { neural = it }).generate(text, lang, NeuralVoice.FEMALE) }
+        }
+    }
+
     /** Cuts off whatever is being read; [speak] then returns at once. */
     fun stop() {
         neural?.stop()

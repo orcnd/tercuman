@@ -125,6 +125,36 @@ class Conversation(
         scope.launch { speak(p.text(to), to); ui.status(idleText()) }
     }
 
+    /**
+     * Offline self-test (#6): each [SelfTest.cases] sentence is spoken by the neural voice into memory, heard back
+     * through the noise filter and Whisper with automatic language detection, and translated.
+     */
+    suspend fun selfTest(progress: (String) -> Unit): List<SelfTest.Result> {
+        val out = ArrayList<SelfTest.Result>()
+        for (c in SelfTest.cases) {
+            progress("🧪 ${c.lang.trName} sınanıyor… (${out.size + 1}/${SelfTest.cases.size})")
+            out += runCatching {
+                val engine = ensureAsr()
+                val cleaner = clean!!
+                val t0 = System.currentTimeMillis()
+                val (audio, rate) = voice.synthesize(c.text, c.lang) ?: error("ses modeli hazır değil")
+                val voiceMs = System.currentTimeMillis() - t0
+                val pad = FloatArray(Clip.SAMPLE_RATE * 3 / 10)
+                val pcm = pad + SelfTest.resample(audio, rate, Clip.SAMPLE_RATE) + pad
+                val hint = if (c.lang == Lang.TR) partner else c.lang
+                val t1 = System.currentTimeMillis()
+                val heard = withContext(asrThread) { engine.transcribe(cleaner.prepare(pcm).samples, null, hint) }
+                val asrMs = System.currentTimeMillis() - t1
+                val to = if (heard.lang == Lang.TR) Lang.AR else Lang.TR
+                val t2 = System.currentTimeMillis()
+                val tr = translation.translate(heard.text, heard.lang, to)
+                SelfTest.Result(c, heard.text, heard.lang, tr.text, voiceMs, asrMs, System.currentTimeMillis() - t2)
+            }.getOrElse { SelfTest.Result(c, "", null, "", 0, 0, 0, error = it.message ?: it.javaClass.simpleName) }
+            Log.i(TAG, "selftest ${c.lang.code} ok=${out.last().ok} heard=${out.last().heard} translated=${out.last().translated}")
+        }
+        return out
+    }
+
     /** Forgets the last translations (the 🗑 button); the screen is cleared by the caller. */
     fun clearHistory() = lastTranslation.clear()
 

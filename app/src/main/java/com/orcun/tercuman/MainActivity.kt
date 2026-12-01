@@ -85,11 +85,10 @@ class MainActivity : Activity(), Conversation.Ui {
             half.rotation = if (half.rotation == 0f) 180f else 0f
         }
         conversation.aedToTry = prefs().getFloat("aedToTry", 0f).takeIf { it > 0f }?.toDouble()
-        findViewById<Button>(R.id.rate).setOnClickListener { askRate() }
         findViewById<Button>(R.id.trBig).setOnClickListener { showBig(trLog) }
         findViewById<Button>(R.id.arBig).setOnClickListener { showBig(partnerLog) }
         findViewById<Button>(R.id.phrases).setOnClickListener { pickCategory() }
-        findViewById<Button>(R.id.clear).setOnClickListener { historyMenu() }
+        findViewById<Button>(R.id.more).setOnClickListener { moreMenu() }
         findViewById<Button>(R.id.trReplay).setOnClickListener { conversation.replay(Lang.TR) }
         findViewById<Button>(R.id.arReplay).setOnClickListener { conversation.replay(conversation.partner) }
         findViewById<TextView>(R.id.partnerLabel).setOnClickListener {
@@ -112,13 +111,14 @@ class MainActivity : Activity(), Conversation.Ui {
     }
 
     /**
-     * Debug builds only, for adb-driven tests: `--ez setup true` runs setup, `--es engine <name>` puts that
+     * Debug builds only, for adb-driven tests: `--ez setup true` runs setup, `--ez selftest true` the self-test, `--es engine <name>` puts that
      * translation engine first, `--es lang tr|ar|en --es text '…'` translates as if typed, `--es wav <path>`
      * feeds a 16 kHz mono WAV as if it came from the microphone (`--es side owner|partner` as if that button was held), `--ef denoise 0..1` sets the noise filter mix.
      */
     private fun debugHook(i: Intent?) {
         if (!BuildConfig.DEBUG || i == null) return
         if (i.getBooleanExtra("setup", false)) runSetup()
+        if (i.getBooleanExtra("selftest", false)) runSelfTest()
         if (i.hasExtra("denoise")) conversation.denoiseMix = i.getFloatExtra("denoise", CleanAudio.DEFAULT_MIX).coerceIn(0f, 1f)
         i.getStringExtra("engine")?.let { e ->
             if (!conversation.translation.prefer(e)) Log.w(TAG, "unknown engine $e, have ${conversation.translation.names}")
@@ -330,21 +330,40 @@ class MainActivity : Activity(), Conversation.Ui {
         return VolumeCheck.warning(am.getStreamVolume(s), am.getStreamMaxVolume(s))
     }
 
-    /** 🗑: share the conversation as text, or clear it (screen and saved history). */
-    private fun historyMenu() {
-        AlertDialog.Builder(this).setTitle("Konuşma")
-            .setItems(arrayOf("📤 Metin olarak paylaş", "🗑 Temizle")) { _, i ->
-                if (i == 0) {
-                    val text = History.render(history.load())
-                    if (text.isBlank()) { status("Paylaşılacak konuşma yok."); return@setItems }
-                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Konuşmayı paylaş"))
-                } else {
-                    trLog.clear(); partnerLog.clear(); conversation.clearHistory(); history.clear()
-                    status("Konuşma temizlendi.")
+    /** ⋯: share or clear the conversation, set the dirham rate, run the offline self-test. */
+    private fun moreMenu() {
+        AlertDialog.Builder(this)
+            .setItems(arrayOf("📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
+                when (i) {
+                    0 -> {
+                        val text = History.render(history.load())
+                        if (text.isBlank()) status("Paylaşılacak konuşma yok.")
+                        else startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Konuşmayı paylaş"))
+                    }
+                    1 -> { trLog.clear(); partnerLog.clear(); conversation.clearHistory(); history.clear(); status("Konuşma temizlendi.") }
+                    2 -> askRate()
+                    else -> runSelfTest()
                 }
             }
-            .setNegativeButton("Vazgeç", null)
             .show()
+    }
+
+    private fun isOffline(): Boolean {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        return cm.activeNetwork == null
+    }
+
+    /** Speaks, hears and translates one sentence per language with the phone's own models; shows a report. */
+    private fun runSelfTest() {
+        if (!models.isReady()) { status("Önce 'Hazırla' ile modelleri indirin."); return }
+        val dialog = AlertDialog.Builder(this).setTitle("🧪 Kendini sına").setMessage("Başlıyor…")
+            .setPositiveButton("Tamam", null).show()
+        scope.launch {
+            val results = conversation.selfTest { p -> dialog.setMessage(p) }
+            val report = SelfTest.report(results, isOffline())
+            Log.i(TAG, "selftest report:\n$report")
+            dialog.setMessage(report)
+        }
     }
 
     override fun onPause() {

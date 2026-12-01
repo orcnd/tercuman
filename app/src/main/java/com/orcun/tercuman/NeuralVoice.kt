@@ -85,6 +85,12 @@ class NeuralVoice(models: ModelStore) {
         }
     }
 
+    /** The whole sentence as samples, without playing it (offline self-test). */
+    fun generate(text: String, lang: Lang, speaker: Int): Pair<FloatArray, Int> {
+        val a = tts.generateWithConfig(text, GenerationConfig(sid = speaker, speed = 1.0f, numSteps = STEPS, extra = mapOf("lang" to lang.code)))
+        return a.samples to a.sampleRate
+    }
+
     /** Runs one short generation so the first real sentence does not pay the start-up cost. */
     fun warmUp() {
         val t0 = System.currentTimeMillis()
