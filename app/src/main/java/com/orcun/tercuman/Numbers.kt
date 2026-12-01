@@ -75,7 +75,10 @@ object Numbers {
     private val tokenRe = Regex("""\d+(?:[.,]\d+)*|[\p{L}\p{M}]+|[$€]""")
 
     /** The number a word stands for, also with an Arabic "و" (and) or "ب" (for) stuck to its front. */
-    private fun wordValue(w: String): Long? = numberWords[w]
+    /** [map] value for [w], retrying with dotless ı for Turkish words written in capitals ("ALTI" -> "alti"). */
+    private fun <V> lookup(map: Map<String, V>, w: String): V? = map[w] ?: if ('i' in w) map[w.replace('i', 'ı')] else null
+
+    private fun wordValue(w: String): Long? = lookup(numberWords, w)
         ?: if (w.length > 2 && (w[0] == 'و' || w[0] == 'ب')) numberWords[w.substring(1)] else null
 
     private fun digitsValue(t: String): Double {
@@ -109,8 +112,9 @@ object Numbers {
 
     /** Prices in [text], in order of appearance, each listed once. */
     fun prices(text: String): List<Price> {
-        // "İ".lowercase(ROOT) leaves a combining dot ("i̇ki"), so Turkish capitals are folded by hand first.
-        val folded = westernDigits(text).replace('İ', 'i').replace('I', 'ı').lowercase(Locale.ROOT)
+        // "İ".lowercase(ROOT) leaves a combining dot ("i̇ki"), so it is folded by hand first. A capital I lowercases
+        // to "i", so "KIRK" becomes "kirk"; lookups retry with "ı" (see [lookup]).
+        val folded = westernDigits(text).replace('İ', 'i').lowercase(Locale.ROOT)
         val tokens = tokenRe.findAll(folded).map { it.value }.toList()
         val out = ArrayList<Price>()
         var i = 0
@@ -148,7 +152,7 @@ object Numbers {
                 if (values.isNotEmpty()) amount = combine(values).toDouble()
             }
             if (amount == null) { i++; continue }
-            val after = tokens.getOrNull(i)?.let { currencyWords[it] }
+            val after = tokens.getOrNull(i)?.let { lookup(currencyWords, it) }
             // "AED 55" yes, "AED on arrival" no: a currency before the amount needs digits.
             val before = tokens.getOrNull(start - 1)?.takeIf { fromDigits && it in prefixCurrencies }?.let { currencyWords[it] }
             val cur = after ?: before

@@ -12,6 +12,9 @@ import java.util.Locale
  */
 class History(private val file: File, private val keep: Int = KEEP) {
 
+    /** Size that triggers a trim; raised after each trim so long entries do not cause a rewrite on every add. */
+    private var trimAt = keep * 400L
+
     data class Entry(val time: Long, val lang: Lang, val kind: Conversation.Kind, val text: String)
 
     fun load(): List<Entry> = runCatching { file.readLines().mapNotNull(::decode).takeLast(keep) }.getOrDefault(emptyList())
@@ -20,7 +23,10 @@ class History(private val file: File, private val keep: Int = KEEP) {
         file.parentFile?.mkdirs()
         file.appendText(encode(e) + "\n")
         // Trim now and then so the file never grows without bound.
-        if (file.length() > keep * 400L) file.writeText(load().joinToString("") { encode(it) + "\n" })
+        if (file.length() > trimAt) {
+            file.writeText(load().joinToString("") { encode(it) + "\n" })
+            trimAt = maxOf(keep * 400L, file.length() * 2)
+        }
     }
 
     fun clear() { file.delete() }
@@ -28,13 +34,13 @@ class History(private val file: File, private val keep: Int = KEEP) {
     companion object {
         const val KEEP = 200
 
-        private fun esc(s: String) = s.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n")
+        private fun esc(s: String) = s.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r")
         private fun unesc(s: String) = buildString {
             var i = 0
             while (i < s.length) {
                 val c = s[i]
                 if (c == '\\' && i + 1 < s.length) {
-                    append(when (s[i + 1]) { 't' -> '\t'; 'n' -> '\n'; else -> s[i + 1] }); i += 2
+                    append(when (s[i + 1]) { 't' -> '\t'; 'n' -> '\n'; 'r' -> '\r'; else -> s[i + 1] }); i += 2
                 } else { append(c); i++ }
             }
         }

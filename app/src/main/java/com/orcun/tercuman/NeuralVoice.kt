@@ -39,8 +39,12 @@ class NeuralVoice(models: ModelStore) {
     fun stop() { stopped = true }
 
     /** Speaks [text]; returns when playback has finished or [stop] was called. */
-    fun speak(text: String, lang: Lang, speaker: Int, steps: Int = STEPS) {
+    fun speak(text: String, lang: Lang, speaker: Int, steps: Int = STEPS, cancelled: () -> Boolean = { false }) {
         stopped = false
+        // [stop] only cuts what is playing now; [cancelled] also covers a call that was still queued when the
+        // talk button was pressed, so it never starts into an open mic.
+        val halt = { stopped || cancelled() }
+        if (halt()) return
         val rate = tts.sampleRate()
         val track = AudioTrack.Builder()
             .setAudioAttributes(
@@ -67,19 +71,19 @@ class NeuralVoice(models: ModelStore) {
             val cfg = GenerationConfig(sid = speaker, speed = 1.0f, numSteps = steps, extra = mapOf("lang" to lang.code))
             tts.generateWithConfigAndCallback(text, cfg) { chunk ->
                 if (firstChunkMs < 0) firstChunkMs = System.currentTimeMillis() - t0
-                if (!stopped) {
+                if (!halt()) {
                     track.write(chunk, 0, chunk.size, AudioTrack.WRITE_BLOCKING)
                     frames += chunk.size
                 }
-                if (stopped) 0 else 1
+                if (halt()) 0 else 1
             }
             val genMs = System.currentTimeMillis() - t0
             Log.i("Tercuman", "neural tts ${lang.code}: ${frames * 1000L / rate} ms audio, first chunk $firstChunkMs ms, generated in $genMs ms")
             // Wait until the buffered audio has been played.
-            while (!stopped && track.playbackHeadPosition < frames) Thread.sleep(30)
+            while (!halt() && track.playbackHeadPosition < frames) Thread.sleep(30)
         } finally {
             // stop() alone would still play what is buffered (up to 1 s); pause and flush cut it off at once.
-            if (stopped) runCatching { track.pause(); track.flush() }
+            if (halt()) runCatching { track.pause(); track.flush() }
             runCatching { track.stop() }
             track.release()
         }

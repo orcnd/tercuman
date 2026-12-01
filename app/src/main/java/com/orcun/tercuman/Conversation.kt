@@ -40,6 +40,7 @@ class Conversation(
     private sealed interface Job
     private class Audio(val samples: FloatArray, val side: Side = Side.ANY) : Job
     private class Typed(val text: String, val lang: Lang) : Job
+    private class Phrase(val phrase: Phrasebook.Phrase) : Job
 
     private val jobs = Channel<Job>(capacity = 8)
     private val asrExecutor = Executors.newSingleThreadExecutor()
@@ -117,13 +118,10 @@ class Conversation(
     private fun idleText() = if (isTalking) talkingText() else READY_TEXT
 
     /** A phrasebook entry: shown on both halves and spoken in the partner's language, no recognition or translation. */
-    fun sayPhrase(p: Phrasebook.Phrase) {
-        val to = partner
-        ui.show(Lang.TR, p.tr, Kind.TYPED)
-        ui.show(to, p.text(to), Kind.TRANSLATED)
-        lastTranslation[to] = p.text(to)
-        scope.launch { speak(p.text(to), to); ui.status(idleText()) }
-    }
+    fun sayPhrase(p: Phrasebook.Phrase) { jobs.trySend(Phrase(p)) }
+
+    /** A translation restored from the saved history, so 🔊 works after a restart. */
+    fun remember(lang: Lang, text: String) { lastTranslation[lang] = text }
 
     /**
      * Offline self-test (#6): each [SelfTest.cases] sentence is spoken by the neural voice into memory, heard back
@@ -137,7 +135,7 @@ class Conversation(
                 val engine = ensureAsr()
                 val cleaner = clean!!
                 val t0 = System.currentTimeMillis()
-                val (audio, rate) = voice.synthesize(c.text, c.lang) ?: error("ses modeli hazır değil")
+                val (audio, rate) = voice.synthesize(c.text, c.lang) ?: error("ses üretilemedi (model yok ya da 30 sn aşıldı)")
                 val voiceMs = System.currentTimeMillis() - t0
                 val pad = FloatArray(Clip.SAMPLE_RATE * 3 / 10)
                 val pcm = pad + SelfTest.resample(audio, rate, Clip.SAMPLE_RATE) + pad
@@ -149,7 +147,10 @@ class Conversation(
                 val t2 = System.currentTimeMillis()
                 val tr = translation.translate(heard.text, heard.lang, to)
                 SelfTest.Result(c, heard.text, heard.lang, tr.text, voiceMs, asrMs, System.currentTimeMillis() - t2)
-            }.getOrElse { SelfTest.Result(c, "", null, "", 0, 0, 0, error = it.message ?: it.javaClass.simpleName) }
+            }.getOrElse {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                SelfTest.Result(c, "", null, "", 0, 0, 0, error = it.message ?: it.javaClass.simpleName)
+            }
             Log.i(TAG, "selftest ${c.lang.code} ok=${out.last().ok} heard=${out.last().heard} translated=${out.last().translated}")
         }
         return out
@@ -171,7 +172,18 @@ class Conversation(
     }
 
     private suspend fun process(job: Job) {
+        if (job is Phrase) {
+            val to = partner
+            val text = job.phrase.text(to)
+            ui.show(Lang.TR, job.phrase.tr, Kind.TYPED)
+            ui.show(to, text, Kind.TRANSLATED)
+            lastTranslation[to] = text
+            speak(text, to)
+            ui.status(idleText())
+            return
+        }
         val (text, from) = when (job) {
+            is Phrase -> return
             is Typed -> job.text to job.lang
             is Audio -> {
                 if (Clip.tooShort(job.samples)) { ui.status(HOLD_TEXT); return }

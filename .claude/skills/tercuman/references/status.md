@@ -59,6 +59,13 @@
   Desktop round trip: language right 3/3, TR and EN text exact, AR one letter off (Moonshine runs on the phone).
   57 tests.
 
+- **Round 6 `round-6-guide-text-size`:** six step first-run guide (again from ⋯), text size choice for both
+  halves (4 sizes, saved). Review fixes for rounds 3-5: a speak call queued before a talk press never plays
+  (`VoiceOutput` epoch, `NeuralVoice` cancelled check), phrases go through the job queue, a neural timeout no
+  longer cuts other speech, capital English words ("FIFTY SIX DIRHAMS") and Turkish ("KIRK ALTI") parse, big view
+  shrinks to 12 sp for long text, 🔊 works for restored history, history trims without rewriting on every add and
+  escapes carriage returns, self-test passes cancellation through. 60 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

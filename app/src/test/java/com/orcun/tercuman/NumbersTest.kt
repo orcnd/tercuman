@@ -55,6 +55,11 @@ class NumbersTest {
     @Test fun capitalDottedIStartsATurkishNumber() =
         assertEquals(listOf(Price(250.0, AED)), Numbers.prices("İki yüz elli dirhem"))
 
+    @Test fun wordsInCapitalsInBothLanguages() {
+        assertEquals(listOf(Price(56.0, AED)), Numbers.prices("FIFTY SIX DIRHAMS"))
+        assertEquals(listOf(Price(46.0, AED)), Numbers.prices("KIRK ALTI DİRHEM"))
+    }
+
     @Test fun spokenRangesKeepTheLastValueInsteadOfAddingUp() {
         assertEquals(listOf(Price(10.0, TRY)), Numbers.prices("beş on lira"))
         assertEquals(listOf(Price(300.0, AED)), Numbers.prices("iki üç yüz dirhem"))

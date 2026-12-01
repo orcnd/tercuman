@@ -21,20 +21,26 @@ class VoiceOutput(private val models: ModelStore, private val speaker: Speaker) 
     private val thread = executor.asCoroutineDispatcher()
     private var neural: NeuralVoice? = null
 
+    /** Bumped by [stop]; a speak call started before the bump never plays. */
+    @Volatile private var epoch = 0
+
     /** Speaks [text] and returns when done or when the time limit is hit. Never throws. */
     suspend fun speak(text: String, lang: Lang) {
         // A stuck engine must not block the conversation: give up after a generous, length-based limit.
         val limit = 15_000L + 250L * text.length
+        val my = epoch
+        val timedOut = java.util.concurrent.atomic.AtomicBoolean(false)
+        val cancelled = { epoch != my || timedOut.get() }
         var done = false
         if (mode != Mode.GOOGLE && models.isReady()) {
             val sid = if (mode == Mode.MALE) NeuralVoice.MALE else NeuralVoice.FEMALE
             done = withTimeoutOrNull(limit) {
                 runCatching {
-                    withContext(thread) { (neural ?: NeuralVoice(models).also { neural = it }).speak(text, lang, sid) }
+                    withContext(thread) { (neural ?: NeuralVoice(models).also { neural = it }).speak(text, lang, sid, cancelled = cancelled) }
                 }.onFailure { Log.e(TAG, "neural tts failed, using Google", it) }.isSuccess
-            } ?: run { neural?.stop(); Log.w(TAG, "neural TTS timed out after $limit ms"); true }
+            } ?: run { timedOut.set(true); Log.w(TAG, "neural TTS timed out after $limit ms"); true }
         }
-        if (!done) {
+        if (!done && !cancelled()) {
             val finished = withTimeoutOrNull(limit) {
                 suspendCancellableCoroutine { cont -> speaker.speak(text, lang) { if (cont.isActive) cont.resume(Unit) } }
             }
@@ -52,6 +58,7 @@ class VoiceOutput(private val models: ModelStore, private val speaker: Speaker) 
 
     /** Cuts off whatever is being read; [speak] then returns at once. */
     fun stop() {
+        epoch++
         neural?.stop()
         speaker.stop()
     }

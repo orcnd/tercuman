@@ -11,7 +11,7 @@ import java.util.TimeZone
 class HistoryTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private val e = History.Entry(1_700_000_000_000, Lang.AR, Conversation.Kind.TRANSLATED, "كم السعر؟\tsatır\nikinci \\ ters")
+    private val e = History.Entry(1_700_000_000_000, Lang.AR, Conversation.Kind.TRANSLATED, "كم السعر؟\tsatır\nikinci \\ ters\r son")
 
     @Test fun encodeDecodeRoundTripKeepsTabsNewlinesAndBackslashes() =
         assertEquals(e, History.decode(History.encode(e)))

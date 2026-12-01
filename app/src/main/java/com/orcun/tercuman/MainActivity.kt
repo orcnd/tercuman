@@ -97,7 +97,12 @@ class MainActivity : Activity(), Conversation.Ui {
         wireInput(R.id.trInput, R.id.trSend) { Lang.TR }
         wireInput(R.id.arInput, R.id.arSend) { conversation.partner }
         conversation.partner = Lang.AR
-        history.load().forEach { (if (it.lang == Lang.TR) trLog else partnerLog).append(it.lang, it.text, it.kind) }
+        applyTextScale(prefs().getFloat("textScale", 1f))
+        if (!prefs().getBoolean("guideSeen", false)) showGuide()
+        history.load().forEach {
+            (if (it.lang == Lang.TR) trLog else partnerLog).append(it.lang, it.text, it.kind)
+            if (it.kind == Conversation.Kind.TRANSLATED) conversation.remember(it.lang, it.text)
+        }
 
         conversation.start()
         refreshReadiness()
@@ -333,7 +338,7 @@ class MainActivity : Activity(), Conversation.Ui {
     /** ⋯: share or clear the conversation, set the dirham rate, run the offline self-test. */
     private fun moreMenu() {
         AlertDialog.Builder(this)
-            .setItems(arrayOf("📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
+            .setItems(arrayOf("📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🔠 Yazı boyutu", "❓ Nasıl kullanılır", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
                 when (i) {
                     0 -> {
                         val text = History.render(history.load())
@@ -342,8 +347,31 @@ class MainActivity : Activity(), Conversation.Ui {
                     }
                     1 -> { trLog.clear(); partnerLog.clear(); conversation.clearHistory(); history.clear(); status("Konuşma temizlendi.") }
                     2 -> askRate()
+                    3 -> askTextSize()
+                    4 -> showGuide()
                     else -> runSelfTest()
                 }
+            }
+            .show()
+    }
+
+    private fun showGuide() {
+        AlertDialog.Builder(this).setTitle(Guide.TITLE).setMessage(Guide.text)
+            .setPositiveButton("Anladım") { _, _ -> prefs().edit().putBoolean("guideSeen", true).apply() }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun applyTextScale(scale: Float) { trLog.scale = scale; partnerLog.scale = scale }
+
+    private fun askTextSize() {
+        val current = Guide.sizeIndex(prefs().getFloat("textScale", 1f))
+        AlertDialog.Builder(this).setTitle("Yazı boyutu")
+            .setSingleChoiceItems(Guide.sizes.map { it.first }.toTypedArray(), current) { d, i ->
+                val s = Guide.sizes[i].second
+                applyTextScale(s)
+                prefs().edit().putFloat("textScale", s).apply()
+                d.dismiss()
             }
             .show()
     }

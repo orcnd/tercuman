@@ -13,6 +13,13 @@ import android.widget.TextView
 /** One half of the split screen's running log: small grey labels, large bold translations, mixed text direction. */
 class Transcript(private val view: TextView, private val scroll: ScrollView, private val mutedColor: Int) {
 
+    /** Size from the layout, in pixels; [scale] multiplies it. */
+    private val baseSize = view.textSize
+
+    /** Text size choice from Guide.sizes (1 = layout size). */
+    var scale = 1f
+        set(value) { field = value; view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, baseSize * value) }
+
     /** The newest translation on this half, for "Büyük göster". */
     var lastTranslation: Pair<Lang, String>? = null
         private set

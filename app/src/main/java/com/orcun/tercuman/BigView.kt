@@ -21,7 +21,7 @@ object BigView {
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             textDirection = if (lang.rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
-            setAutoSizeTextTypeUniformWithConfiguration(24, 140, 2, android.util.TypedValue.COMPLEX_UNIT_SP)
+            setAutoSizeTextTypeUniformWithConfiguration(12, 140, 2, android.util.TypedValue.COMPLEX_UNIT_SP)
             setPadding(48, 48, 48, 48)
             setOnClickListener { dialog.dismiss() }
         }
