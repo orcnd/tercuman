@@ -78,6 +78,8 @@ class NeuralVoice(models: ModelStore) {
             // Wait until the buffered audio has been played.
             while (!stopped && track.playbackHeadPosition < frames) Thread.sleep(30)
         } finally {
+            // stop() alone would still play what is buffered (up to 1 s); pause and flush cut it off at once.
+            if (stopped) runCatching { track.pause(); track.flush() }
             runCatching { track.stop() }
             track.release()
         }

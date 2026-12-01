@@ -29,8 +29,9 @@ moment of a real conversation.
 
 1. **Two people, one phone.** The screen is shared: Turkish on top for the owner, the other language at the bottom
    for the counterpart; face-to-face mode turns the owner's half so the phone can lie flat on a table.
-2. **Hands-free by default.** Listening is continuous; a pause ends a sentence; the language is detected; no buttons
-   per turn. Buttons exist only to override (forced language, typing, replay).
+2. **Push to talk.** Hold the big button at the bottom while speaking, let go to translate; the language is
+   detected. Pressing stops whatever the phone is saying. (Changed from continuous listening on 2026-12-01: it lost
+   first words while the phone spoke, #24.) Other buttons only override (forced language, typing, replay).
 3. **Say what was understood.** Always show the recognised text next to the translation, so a wrong recognition is
    visible before it causes a wrong translation.
 4. **Natural voice, fast.** Speech should start within about 1-2 s after the translation; a robotic but instant
@@ -42,7 +43,7 @@ moment of a real conversation.
 
 | Area | Have (v0.1) | Next |
 |---|---|---|
-| Input | Continuous listening with VAD, typing on both halves | Push-to-talk per half as an option in noise |
+| Input | Push-to-talk (one big button), noise filter, typing on both halves | Hands-free mode with echo cancellation (AEC3) as an option |
 | Recognition | Whisper small (TR/EN, language ID), Moonshine (AR) | Gulf-Arabic fine-tune; number/price post-processing |
 | Translation | ML Kit TR⇄AR, TR⇄EN | On-device LLM (Gemma 4 E2B) for natural phrasing, ML Kit as fallback |
 | Voice | Supertonic 3 female/male, Google fallback | Per-language voice choice, speed control |

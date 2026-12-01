@@ -16,7 +16,7 @@ F-Droid docs and fdroiddata recipes; re-check before the merge request.
 | Model downloads from Hugging Face | Usually tagged `NonFreeNet` (SherpaTTS, Whisper apps) | Accept the tag, or host models on our own GitHub release assets (issue #13) |
 | Android system TTS fallback | Fine as a fallback | Keep |
 
-Free and fine: Whisper (MIT), Silero VAD (MIT), Gemma 4 (Apache 2.0, released 2026-04-02), Bergamot models (MPL-2.0),
+Free and fine: Whisper (MIT), Silero VAD (MIT), GTCRN noise filter (MIT), Gemma 4 (Apache 2.0, released 2026-04-02), Bergamot models (MPL-2.0),
 kotlinx-coroutines (Apache 2.0).
 
 ## Flavours

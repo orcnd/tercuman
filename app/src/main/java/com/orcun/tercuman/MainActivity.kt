@@ -4,9 +4,11 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.util.Log
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -30,7 +32,7 @@ class MainActivity : Activity(), Conversation.Ui {
     private lateinit var setupFlow: Setup
 
     private lateinit var status: TextView
-    private lateinit var mic: Button
+    private lateinit var talk: Button
     private lateinit var setup: Button
     private lateinit var trLog: Transcript
     private lateinit var partnerLog: Transcript
@@ -40,7 +42,7 @@ class MainActivity : Activity(), Conversation.Ui {
         setContentView(R.layout.activity_main)
 
         status = findViewById(R.id.status)
-        mic = findViewById(R.id.mic)
+        talk = findViewById(R.id.talk)
         setup = findViewById(R.id.setup)
         trLog = Transcript(findViewById(R.id.trLog), findViewById(R.id.trScroll), getColor(R.color.muted))
         partnerLog = Transcript(findViewById(R.id.arLog), findViewById(R.id.arScroll), getColor(R.color.muted))
@@ -54,7 +56,7 @@ class MainActivity : Activity(), Conversation.Ui {
         conversation = Conversation(scope, assets, models, translation, voice, this, dumps)
         setupFlow = Setup(models, translation, speaker, voice)
 
-        mic.setOnClickListener { toggleListening() }
+        wireTalkButton()
         setup.setOnClickListener { runSetup() }
         findViewById<Button>(R.id.mode).setOnClickListener { cycleMode(it as Button) }
         findViewById<Button>(R.id.voice).apply {
@@ -94,11 +96,12 @@ class MainActivity : Activity(), Conversation.Ui {
     /**
      * Debug builds only, for adb-driven tests: `--ez setup true` runs setup, `--es engine <name>` puts that
      * translation engine first, `--es lang tr|ar|en --es text '…'` translates as if typed, `--es wav <path>`
-     * feeds a 16 kHz mono WAV as if it came from the microphone.
+     * feeds a 16 kHz mono WAV as if it came from the microphone, `--ef denoise 0..1` sets the noise filter mix.
      */
     private fun debugHook(i: Intent?) {
         if (!BuildConfig.DEBUG || i == null) return
         if (i.getBooleanExtra("setup", false)) runSetup()
+        if (i.hasExtra("denoise")) conversation.denoiseMix = i.getFloatExtra("denoise", CleanAudio.DEFAULT_MIX).coerceIn(0f, 1f)
         i.getStringExtra("engine")?.let { e ->
             if (!conversation.translation.prefer(e)) Log.w(TAG, "unknown engine $e, have ${conversation.translation.names}")
         }
@@ -123,7 +126,8 @@ class MainActivity : Activity(), Conversation.Ui {
             if (setupFlow.running) return@launch
             if (m.isEmpty) {
                 setup.visibility = View.GONE
-                if (!conversation.isListening) status("Hazır. Offline çalışır. 🎤 Dinle'ye bas.")
+                if (!conversation.isTalking) status(Conversation.READY_TEXT)
+                conversation.preload()
             } else {
                 setup.visibility = View.VISIBLE
                 status("Eksik: " + m.describe().joinToString(", "))
@@ -163,35 +167,37 @@ class MainActivity : Activity(), Conversation.Ui {
         refreshReadiness()
     }
 
-    // ---------- listening ----------
+    // ---------- push to talk ----------
 
-    private fun toggleListening() {
-        if (conversation.isListening) {
-            conversation.stopListening(); mic.text = "🎤 Dinle"; status("Durduruldu."); return
-        }
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
-            return
-        }
-        if (!models.isReady()) { status("Önce 'Hazırla' ile konuşma modellerini indir."); return }
-        mic.isEnabled = false
-        status("Model yükleniyor…")
-        scope.launch {
-            try {
-                conversation.startListening()
-                mic.text = "⏹ Durdur"
-                status(conversation.listeningText())
-            } catch (e: Throwable) {
-                status("Model açılamadı: ${e.message}")
-            } finally {
-                mic.isEnabled = true
+    /** Records while the button is held; letting go (or sliding off it) sends the clip. */
+    private fun wireTalkButton() = talk.setOnTouchListener { v, e ->
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { if (canTalk()) { conversation.startTalking(); talkLook(true) } }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                conversation.stopTalking(); talkLook(false)
+                if (e.actionMasked == MotionEvent.ACTION_UP) v.performClick()
             }
         }
+        true
+    }
+
+    private fun canTalk(): Boolean {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
+            return false
+        }
+        if (!models.isReady()) { status("Önce 'Hazırla' ile konuşma modellerini indir."); return false }
+        return true
+    }
+
+    private fun talkLook(live: Boolean) {
+        talk.text = if (live) "🔴  Dinliyor… bırakınca çevrilir" else "🎤  Basılı tut, konuş"
+        talk.backgroundTintList = ColorStateList.valueOf(getColor(if (live) R.color.talk_live else R.color.talk_idle))
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_MIC && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) toggleListening()
+        if (requestCode == REQ_MIC && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) status(Conversation.READY_TEXT)
         else if (requestCode == REQ_MIC) status("Mikrofon izni olmadan sadece yazılı çeviri çalışır.")
     }
 
@@ -200,7 +206,6 @@ class MainActivity : Activity(), Conversation.Ui {
         conversation.forced = next
         next?.let { if (it != Lang.TR) conversation.partner = it }
         b.text = "Dil: " + (next?.code?.uppercase() ?: "Oto")
-        if (conversation.isListening) status(conversation.listeningText())
     }
 
     private fun wireInput(inputId: Int, sendId: Int, lang: () -> Lang) {
@@ -236,6 +241,11 @@ class MainActivity : Activity(), Conversation.Ui {
 
     override fun show(lang: Lang, text: String, kind: Conversation.Kind) =
         (if (lang == Lang.TR) trLog else partnerLog).append(lang, text, kind)
+
+    override fun onPause() {
+        conversation.stopTalking(); talkLook(false)
+        super.onPause()
+    }
 
     override fun onDestroy() {
         conversation.release()

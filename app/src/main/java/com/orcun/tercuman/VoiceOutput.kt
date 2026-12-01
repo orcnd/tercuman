@@ -42,6 +42,12 @@ class VoiceOutput(private val models: ModelStore, private val speaker: Speaker) 
         }
     }
 
+    /** Cuts off whatever is being read; [speak] then returns at once. */
+    fun stop() {
+        neural?.stop()
+        speaker.stop()
+    }
+
     /** Loads the neural voice in the background so the first translation is read without delay. */
     fun warmUp(scope: CoroutineScope) {
         if (mode == Mode.GOOGLE || !models.isReady() || neural != null) return

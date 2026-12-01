@@ -33,9 +33,11 @@ commands `/issue-start <n>` and `/issue-stop`.
   the other person's side.
 - **Screen:** top half Turkish, bottom half the other person's language (Arabic or English, follows whoever spoke last;
   tap its title to switch). Each half shows what was heard (🎤), typed (✍️) and translated (↪). Control bar: language
-  mode (Oto/TR/AR/EN), listen/stop, voice (Kadın/Erkek/Google), ⇅ face-to-face (turns the Turkish half 180°).
-- **Pipeline:** mic → Silero VAD → Whisper small (detects TR/AR/EN) → Moonshine Arabic for Arabic → ML Kit
-  translation → Supertonic 3 neural voice (Google TTS fallback) → speaker, mic muted while speaking.
+  mode (Oto/TR/AR/EN), voice (Kadın/Erkek/Google), ⇅ face-to-face (turns the Turkish half 180°). A big push-to-talk button at the very bottom: hold, speak,
+  let go.
+- **Pipeline:** held mic clip → GTCRN noise filter (50/50 with raw) → Silero VAD speech check → Whisper small
+  (detects TR/AR/EN) → Moonshine Arabic for Arabic → ML Kit translation → Supertonic 3 neural voice (Google TTS
+  fallback) → speaker. Pressing the button stops speech.
 
 ## Rules that hold across sessions
 

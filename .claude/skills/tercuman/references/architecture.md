@@ -7,8 +7,10 @@ Package `com.orcun.tercuman`. Inference through **sherpa-onnx 2.0.3** (AAR in `a
 ## Pipeline
 
 ```
-AudioRecord 16 kHz ─▶ Silero VAD v5 ─▶ utterance (FloatArray) ─▶ jobs Channel (one at a time)
-   Listener.kt         (0.7 s pause ends)                          │
+Talk button held ─▶ AudioRecord 16 kHz ─▶ whole clip (+300 ms tail) ─▶ jobs Channel (one at a time)
+   PushToTalk.kt       (press stops any speech)                    │
+                                                                   ▼
+                     CleanAudio.kt: GTCRN noise filter, 50/50 mix with raw; Silero VAD only checks "any speech?"
                                                                    ▼
                      Asr.kt: Whisper small int8, language = auto ─▶ LangRouting.route
                        TR/EN → Whisper text;  AR → Moonshine base ar re-transcribes
@@ -16,22 +18,35 @@ AudioRecord 16 kHz ─▶ Silero VAD v5 ─▶ utterance (FloatArray) ─▶ job
                      Translator.kt: ML Kit (TR⇄AR, TR⇄EN)          │
                                                                    ▼
                      speak(): NeuralVoice (Supertonic 3, streamed AudioTrack)  ── fail/timeout ─▶ Speaker (Google TTS)
-                       mic muted while speaking, +250 ms tail
+                       skipped if the button is already held again; 🔊 replays
 ```
+
+Why push-to-talk (#24, 2026-12-01): with continuous listening the mic was muted while the phone spoke and for 250 ms
+after, and a reply that started in that window lost its first word. Desktop checks showed the VAD and Whisper keep
+the first word in quiet audio. The owner chose push-to-talk: the clip is never cut, there is no mute window, and
+the owner decides when the phone listens. Continuous listening would need echo cancellation (WebRTC AEC3); notes in
+issue #24.
+
+Noise filter: GTCRN alone made Whisper worse on the desktop check (CER at 5 dB street noise 0.39 → 0.71), a 50/50
+mix with the raw clip made it better in street noise (0.39 → 0.28) and about equal in babble. 38 ms per second of
+audio on the Mac. Debug builds dump `u-<t>-raw.wav` and `u-<t>-mix50.wav` per clip and accept `--ef denoise 0..1`,
+so the mix can be tuned on real recordings.
 
 ## Files
 
 | File | Role |
 |---|---|
 | `MainActivity.kt` | Split-screen UI only: buttons, partner-language labels, permission, debug hooks; implements `Conversation.Ui` |
-| `Conversation.kt` | Job queue (audio and typed text, one at a time), ASR, translation, speaking with the mic muted, replay |
+| `Conversation.kt` | Job queue (clips and typed text, one at a time), noise filter, ASR, translation, speaking, replay; pressing talk stops speech |
 | `TranslationEngine.kt` | `TranslationEngine` interface and `TranslationChain` (engines in order, 3 s timeout each except the last, fallback on error/blank/timeout) |
 | `MlKitEngine.kt` | ML Kit engine (proprietary; `full` flavour only once flavours exist) |
 | `VoiceOutput.kt` | Supertonic neural voice with Google/system TTS fallback, time limits, warm-up, voice mode |
 | `Setup.kt` | What is missing (models, translation packs, system voices) and the one-time download |
 | `Transcript.kt` | Renders one half's log (labels, bold translations, direction marks) |
 | `Wav.kt` | 16-bit PCM WAV reader for the debug WAV hook (pure, unit-tested) |
-| `Listener.kt` | Mic loop + Silero VAD, `muted` flag, emits utterances |
+| `PushToTalk.kt` | Records while the button is held, plus a 300 ms tail; a press during the tail continues the clip |
+| `Clip.kt` | Pure clip rules: max 28 s, tail, too-short taps, filter mix (unit-tested) |
+| `CleanAudio.kt` | GTCRN noise filter (sherpa-onnx `OfflineSpeechDenoiser`) mixed with raw, Silero VAD speech check; raw on failure |
 | `Asr.kt` | Whisper (auto language, re-decode forced when the guess is not TR/AR/EN) + Moonshine for Arabic |
 | `Lang.kt` | `Lang` enum (TR/AR/EN, locale, rtl) and `LangRouting` (pure: route, junk filter), unit-tested |
 | `NeuralVoice.kt` | Supertonic 3 via `OfflineTts`, `generateWithConfigAndCallback` streamed to `AudioTrack`, warm-up |
@@ -49,7 +64,8 @@ fallback=<bool>`.
 | Whisper small int8 (sherpa) | ~375 MB | `csukuangfj/sherpa-onnx-whisper-small` | MIT | Good Turkish, language ID for tr/ar/en; base/tiny too weak, turbo too slow on SD865 |
 | Moonshine base ar quantized (2026-02-27) | ~141 MB | `csukuangfj2/sherpa-onnx-moonshine-base-ar-quantized-2026-02-27` | Moonshine Community (non-commercial) | ~0.1 s, better on Gulf phrasing than Whisper small |
 | Supertonic 3 int8 (2026-05-11) | ~145 MB | `csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11` | MIT | One natural voice model for TR, AR, EN (31 languages), 10 voices; sid 5 = F1, 0 = M1 |
-| Silero VAD v6.3 | 2 MB | bundled in `assets/` (sha256 in `tools/fetch_deps.sh`) | MIT | Sentence cutting; same onset timing as v5 on the desktop check, newer model is tuned for phone audio |
+| GTCRN (`gtcrn_simple.onnx`) | 0.5 MB | bundled in `assets/` (sha256 in `tools/fetch_deps.sh`) | MIT | Noise filter for push-to-talk clips, mixed 50/50 with raw (see above) |
+| Silero VAD v6.3 | 2 MB | bundled in `assets/` (sha256 in `tools/fetch_deps.sh`) | MIT | Checks a clip holds speech before Whisper (no cutting since push-to-talk); same onset timing as v5 on the desktop check, newer model is tuned for phone audio |
 | ML Kit TR, AR (+EN built in) | ~30 MB each | Google Play services | Google terms | Fast, free, offline; quality only fair |
 
 ## Measured on the phone (S20 FE, 2026-12-01)

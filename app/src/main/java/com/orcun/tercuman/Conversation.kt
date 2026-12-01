@@ -5,14 +5,14 @@ import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 
 /**
- * The conversation pipeline: utterances and typed text go through one queue, in order:
- * recognise (Whisper/Moonshine) → translate (engine chain) → speak, with the microphone muted while speaking.
+ * The conversation pipeline: push-to-talk clips and typed text go through one queue, in order:
+ * noise filter → recognise (Whisper/Moonshine) → translate (engine chain) → speak. Pressing the talk button
+ * stops any speech in progress, so the phone never hears itself.
  * All [Ui] calls happen on [scope]'s thread (the main thread).
  */
 class Conversation(
@@ -22,7 +22,7 @@ class Conversation(
     val translation: TranslationChain,
     private val voice: VoiceOutput,
     private val ui: Ui,
-    /** Debug builds: where the listener writes each utterance as a WAV (issue #24 diagnostics). */
+    /** Debug builds: each clip is written here as a WAV, raw and filtered (last [DUMP_KEEP] kept). */
     private val utteranceDumpDir: java.io.File? = null,
 ) {
     interface Ui {
@@ -41,7 +41,8 @@ class Conversation(
     private val asrExecutor = Executors.newSingleThreadExecutor()
     private val asrThread = asrExecutor.asCoroutineDispatcher()
     private var asr: Asr? = null
-    private var listener: Listener? = null
+    private var clean: CleanAudio? = null
+    private val ptt = PushToTalk { samples -> jobs.trySend(Audio(samples)) }
     private val lastTranslation = HashMap<Lang, String>()
 
     /** null = detect the language automatically. */
@@ -51,7 +52,11 @@ class Conversation(
     var partner = Lang.AR
         set(value) { field = value; ui.partnerChanged(value) }
 
-    val isListening get() = listener?.isRunning == true
+    val isTalking get() = ptt.isRecording
+
+    /** Noise filter mix, 0..1 (debug builds only change it). */
+    var denoiseMix = CleanAudio.DEFAULT_MIX
+        set(value) { field = value; clean?.mix = value }
 
     fun start() { scope.launch { for (job in jobs) process(job) } }
 
@@ -66,32 +71,36 @@ class Conversation(
     private suspend fun ensureAsr(): Asr {
         asr?.let { return it }
         val t0 = System.currentTimeMillis()
-        return withContext(asrThread) { Asr(models) }.also {
-            asr = it
-            Log.i(TAG, "asr ready in ${System.currentTimeMillis() - t0} ms")
-        }
+        return withContext(asrThread) {
+            asr ?: Asr(models).also {
+                asr = it
+                clean = CleanAudio(assets).also { c -> c.mix = denoiseMix }
+            }
+        }.also { Log.i(TAG, "asr ready in ${System.currentTimeMillis() - t0} ms") }
     }
 
-    /** Loads the recogniser if needed and starts the microphone. Throws if a model cannot be opened. */
-    suspend fun startListening() {
-        ensureAsr()
-        val l = listener ?: Listener(
-            assets,
-            onUtterance = { samples -> jobs.trySend(Audio(samples)) },
-            onSpeaking = { on -> if (on) scope.launch { ui.status("🗣 Konuşma algılandı…") } },
-            dumpDir = utteranceDumpDir,
-        ).also { listener = it }
-        l.start()
+    /** Loads the recogniser in the background so the first clip is not slowed down by it. */
+    fun preload() {
+        if (asr != null || !models.isReady()) return
+        scope.launch { runCatching { ensureAsr() }.onFailure { Log.e(TAG, "asr preload failed", it) } }
     }
 
-    fun stopListening() { listener?.stop() }
-
-    fun listeningText() = when (val f = forced) {
-        null -> "Dinliyor… Türkçe, Arapça ya da İngilizce konuşun."
-        else -> "Dinliyor… (sadece ${f.trName})"
+    /** Talk button pressed: any speech stops and the microphone opens. */
+    fun startTalking() {
+        voice.stop()
+        ptt.press()
+        ui.status(talkingText())
     }
 
-    private fun idleText() = if (isListening) listeningText() else "Hazır."
+    /** Talk button released: the clip (plus a short tail) goes to recognition. */
+    fun stopTalking() = ptt.release()
+
+    private fun talkingText() = when (val f = forced) {
+        null -> "🔴 Dinliyor… Bırakınca çevrilir."
+        else -> "🔴 Dinliyor (sadece ${f.trName})… Bırakınca çevrilir."
+    }
+
+    private fun idleText() = if (isTalking) talkingText() else READY_TEXT
 
     fun replay(lang: Lang) {
         val text = lastTranslation[lang] ?: return
@@ -109,14 +118,23 @@ class Conversation(
         val (text, from) = when (job) {
             is Typed -> job.text to job.lang
             is Audio -> {
-                val engine = asr ?: return
+                if (Clip.tooShort(job.samples)) { ui.status(HOLD_TEXT); return }
                 ui.status("✍️ Yazıya dökülüyor…")
                 val heard = try {
+                    val engine = ensureAsr()
+                    val cleaner = clean!!
                     val p = partner
-                    withContext(asrThread) { engine.transcribe(job.samples, forced, p) }
+                    withContext(asrThread) {
+                        val c = cleaner.prepare(job.samples)
+                        Log.i(TAG, "clip ${job.samples.size * 1000L / Clip.SAMPLE_RATE} ms, filter ${c.filterMs} ms " +
+                            "mix ${cleaner.mix}, speech ${c.hasSpeech}")
+                        dump(job.samples, c.samples)
+                        if (c.hasSpeech) engine.transcribe(c.samples, forced, p) else null
+                    }
                 } catch (e: Throwable) {
                     ui.status("Tanıma hatası: ${e.message}"); return
                 }
+                if (heard == null) { ui.status("Ses algılanmadı. $HOLD_TEXT"); return }
                 Log.i(TAG, "heard ${heard.lang} in ${heard.millis} ms: ${heard.text}")
                 if (LangRouting.isJunk(heard.text)) { ui.status(idleText()); return }
                 heard.text to heard.lang
@@ -140,26 +158,38 @@ class Conversation(
         ui.status(idleText())
     }
 
-    /** Speaks and waits until done; the microphone is muted meanwhile so the app does not hear itself. */
+    /** Speaks and waits until done or until the talk button is pressed. */
     private suspend fun speak(text: String, lang: Lang) {
+        if (isTalking) return // the user is already talking again; 🔊 replays it later
         ui.status("🔊 Okunuyor…")
-        listener?.muted = true
-        try {
-            voice.speak(text, lang)
-            delay(250) // let the speaker's tail fade before listening again
-        } finally {
-            listener?.muted = false
-        }
+        voice.speak(text, lang)
+    }
+
+    /** Debug builds: keeps the raw and the filtered clip side by side, to judge the noise filter on real audio. */
+    private fun dump(raw: FloatArray, cleaned: FloatArray) {
+        val dir = utteranceDumpDir ?: return
+        runCatching {
+            dir.mkdirs()
+            val t = System.currentTimeMillis()
+            java.io.File(dir, "u-$t-raw.wav").writeBytes(Wav.encodePcm16(raw, Clip.SAMPLE_RATE))
+            java.io.File(dir, "u-$t-mix${(denoiseMix * 100).toInt()}.wav").writeBytes(Wav.encodePcm16(cleaned, Clip.SAMPLE_RATE))
+            dir.listFiles()?.sortedBy { it.name }?.dropLast(DUMP_KEEP * 2)?.forEach { it.delete() }
+        }.onFailure { Log.w(TAG, "clip dump failed", it) }
     }
 
     fun release() {
-        listener?.stop()
-        listener?.release()
+        ptt.release()
         translation.close()
         val engine = asr
-        asrExecutor.execute { engine?.release() }
+        val cleaner = clean
+        asrExecutor.execute { engine?.release(); cleaner?.release() }
         asrExecutor.shutdown()
     }
 
-    private companion object { const val TAG = "Tercuman" }
+    companion object {
+        const val READY_TEXT = "Hazır. Konuşmak için alttaki tuşa basılı tutun."
+        const val HOLD_TEXT = "Tuşa basılı tutarken konuşun, bitince bırakın."
+        private const val DUMP_KEEP = 30
+        private const val TAG = "Tercuman"
+    }
 }
