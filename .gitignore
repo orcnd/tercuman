@@ -1,0 +1,13 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+/models/
+.kotlin/
+app/libs/*.aar
+__pycache__/
+docs/plans/
+eval-*.tsv
+.claude/settings.local.json
+.remember/

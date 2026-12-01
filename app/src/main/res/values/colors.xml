@@ -1,0 +1,10 @@
+<resources>
+    <color name="icon_bg">#0E6E5C</color>
+    <color name="tr_bg">#FFF7F0</color>
+    <color name="ar_bg">#EEF6F3</color>
+    <color name="ink">#1B1B1B</color>
+    <color name="muted">#6B6B6B</color>
+    <color name="tr_accent">#C8102E</color>
+    <color name="ar_accent">#0E6E5C</color>
+    <color name="bar_bg">#1B1B1B</color>
+</resources>

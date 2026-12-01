@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bar_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <!-- Turkish half (top). Can be turned 180° for face-to-face use. -->
+    <LinearLayout
+        android:id="@+id/trHalf"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/tr_bg"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="TÜRKÇE"
+                android:textColor="@color/tr_accent"
+                android:textStyle="bold"
+                android:letterSpacing="0.1" />
+            <Button
+                android:id="@+id/trReplay"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:minWidth="0dp"
+                android:text="🔊 Tekrar" />
+        </LinearLayout>
+
+        <ScrollView
+            android:id="@+id/trScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+            <TextView
+                android:id="@+id/trLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ink"
+                android:textSize="18sp"
+                android:textIsSelectable="true" />
+        </ScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <EditText
+                android:id="@+id/trInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Türkçe yaz…"
+                android:imeOptions="actionSend"
+                android:inputType="textCapSentences" />
+            <Button
+                android:id="@+id/trSend"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Çevir" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Control bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/bar_bg"
+        android:orientation="vertical"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="6dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/mode"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Dil: Oto" />
+            <Button
+                android:id="@+id/mic"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_weight="1.3"
+                android:layout_marginHorizontal="4dp"
+                android:text="🎤 Dinle"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+            <Button
+                android:id="@+id/voice"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="🔈 Kadın" />
+            <Button
+                android:id="@+id/flip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:text="⇅" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="4dp"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/setup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Hazırla (internet gerekir)"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Arabic half (bottom) -->
+    <LinearLayout
+        android:id="@+id/arHalf"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/ar_bg"
+        android:layoutDirection="rtl"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/partnerLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingVertical="8dp"
+                android:text="العربية  ⇄ EN"
+                android:textColor="@color/ar_accent"
+                android:textStyle="bold" />
+            <Button
+                android:id="@+id/arReplay"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:minWidth="0dp"
+                android:text="🔊 إعادة" />
+        </LinearLayout>
+
+        <ScrollView
+            android:id="@+id/arScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+            <TextView
+                android:id="@+id/arLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ink"
+                android:textDirection="firstStrong"
+                android:textSize="20sp"
+                android:textIsSelectable="true" />
+        </ScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <EditText
+                android:id="@+id/arInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="اكتب بالعربية…"
+                android:imeOptions="actionSend"
+                android:inputType="text"
+                android:textDirection="rtl" />
+            <Button
+                android:id="@+id/arSend"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ترجم" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

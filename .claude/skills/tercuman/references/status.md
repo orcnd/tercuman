@@ -1,0 +1,54 @@
+# Status and handoff (2026-12-01)
+
+## Factory (set up 2026-12-01)
+
+- The demo is now run as a product through the factory in `factory.md`: GitHub repo `orcnd/tercuman` (private),
+  issues in milestones `v0.2-dubai` (before the trip, first) and `v1.0-product` (F-Droid, after the trip),
+  `/issue-start` and `/issue-stop`, `tools/gate.sh`, `tools/status.sh`, CI on every PR.
+- Owner decisions: trip first, product after; GitHub Issues + PR; languages stay TR ⇄ AR/EN.
+- 2026-12-01 (later): repo is public, MIT licence, distribution through F-Droid instead of Play Store. See
+  `distribution.md` for what that rules out (ML Kit, prebuilt AARs, LiteRT-LM binaries) and the anti-features.
+- The backlog below is mirrored as issues; the issues are the source of truth for order and scope from now on.
+
+## Done (v0.1, verified on the phone)
+
+- Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,
+  Supertonic 3 voice with Google fallback, mic muted while speaking.
+- Split screen with automatic partner language (AR/EN), ⇅ face-to-face, typing on both halves, replay, voice switch.
+- One-tap setup: Whisper + Moonshine + Supertonic (~660 MB) with retries, ML Kit packs; all installed on the phone.
+- 9 unit tests (`LangRoutingTest`) pass. Debug APK with hooks is installed on the phone; release APK builds.
+- The owner tested live English speech: "How can I go to Abdabi?" → "Abdabi'ye nasıl gidebilirim?", Turkish voice
+  started 0.75 s after translation.
+
+## Not done / known problems
+
+1. **Translation quality is the weakest link** (ML Kit): e.g. "Bu elbisenin fiyatı ne kadar, indirim yapar
+   mısınız?" → "How much discount of this dress is?". Highest-value next step.
+2. Arabic recognition is imperfect on synthetic speech ("كم سعر" → "كي لو متر سعر"); Gulf dialect only partly covered.
+3. Supertonic cold start 16-23 s (hidden by background warm-up, but a sentence spoken in the first ~20 s after launch
+   falls back to slow speech or Google). Under load the first chunk can take ~5 s.
+4. No phrasebook, no "show big" mode, no clear-conversation button, no volume warning, no airplane-mode self-test.
+5. `app/libs/*.aar` is git-ignored and fetched by `tools/fetch_deps.sh` (also in CI).
+
+## Next actions (in order)
+
+1. **On-device LLM translation:** Gemma 4 E2B (Apache 2.0) through LiteRT-LM / MediaPipe LLM Inference on the S20 FE
+   (8 GB). Prompt for natural, short, spoken MSA/English; keep ML Kit as fallback and on timeout (> ~3 s). Measure
+   tokens/s on the phone before committing to it; compare 20 travel sentences side by side with ML Kit.
+2. Phrasebook (offline list of ~40 Dubai phrases by situation, tap to speak in AR or EN).
+3. "Show big" mode, clear button, media-volume check before speaking, airplane-mode self-test in setup.
+4. Field log: store heard/translated pairs locally (opt-in) to review after the trip.
+5. After the trip: Gulf Arabic fine-tune on Kaggle TPU v5e-8 (see `product.md` roadmap v0.3).
+
+## Owner's preferences (from the conversation)
+
+- Talks to the agent in Turkish; wants quality TTS and STT ("kaliteli olsun") and natural translation ("doğal").
+- Asked for English as a third language; asked to look for the newest models and research before choosing.
+- Asked whether Kaggle TPU (20 h/week v5e-8) can train a natural translation model: yes in principle, but the
+  bottleneck is TR⇄Gulf-Arabic data and a native-speaker check; no native speaker is available now.
+- Wants the APK installed directly on the phone; enables wireless debugging and gives IP/port/pairing code when asked.
+
+## Open questions for the owner
+
+- Exact travel date (kept out of the public repo; the milestone due date is the planning date).
+- Should conversations be logged on the phone for later review?

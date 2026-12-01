@@ -1,0 +1,32 @@
+# id	situation	direction	source	reference
+# Arabic references are MSA written by a model, not checked by a native speaker. Do not treat them as ground truth.
+t01	taxi	tr-ar	Beni Dubai Mall'a götürür müsünüz?	هل يمكنك أن تأخذني إلى دبي مول؟
+t02	taxi	tr-en	Burj Khalifa'ya ne kadar sürer?	How long does it take to get to Burj Khalifa?
+t03	taxi	tr-ar	Taksimetreyi açar mısınız lütfen?	هل يمكنك تشغيل العداد من فضلك؟
+t04	taxi	tr-en	Burada durun, ben burada ineceğim.	Stop here, I will get out here.
+t05	taxi	en-tr	It will be about forty dirhams.	Yaklaşık kırk dirhem tutar.
+t06	shop	tr-en	Bu elbisenin fiyatı ne kadar, indirim yapar mısınız?	How much is this dress, can you give me a discount?
+t07	shop	tr-ar	Bu çok pahalı, yüz dirhem olur mu?	هذا غالٍ جدًا، هل يمكن بمئة درهم؟
+t08	shop	tr-en	Daha büyük bedeni var mı?	Do you have a bigger size?
+t09	shop	tr-ar	Kredi kartı ile ödeyebilir miyim?	هل يمكنني الدفع بالبطاقة الائتمانية؟
+t10	shop	ar-tr	آخر سعر مئة وعشرين درهم	Son fiyat yüz yirmi dirhem.
+t11	restaurant	tr-en	İki kişilik masa var mı?	Do you have a table for two?
+t12	restaurant	tr-ar	Fıstık alerjim var, bu yemekte fıstık var mı?	عندي حساسية من الفول السوداني، هل في هذا الطعام فول سوداني؟
+t13	restaurant	tr-en	Hesabı alabilir miyiz?	Can we have the bill, please?
+t14	restaurant	tr-ar	Acı olmasın lütfen.	من فضلك بدون حار.
+t15	restaurant	en-tr	Would you like anything to drink?	Bir şey içmek ister misiniz?
+t16	hotel	tr-en	Rezervasyonum Demir adına, iki gece için.	My reservation is under the name Demir, for two nights.
+t17	hotel	tr-en	Odanın kliması çalışmıyor.	The air conditioning in the room is not working.
+t18	hotel	tr-ar	Kahvaltı saat kaçta?	متى موعد الفطور؟
+t19	hotel	en-tr	Check-out is at twelve noon.	Çıkış saati öğlen on ikide.
+t20	directions	tr-ar	En yakın metro istasyonu nerede?	أين أقرب محطة مترو؟
+t21	directions	tr-en	Yürüyerek gidebilir miyim, ne kadar uzak?	Can I walk there, how far is it?
+t22	directions	ar-tr	امشِ مباشرة ثم انعطف يسارًا	Düz yürüyün, sonra sola dönün.
+t23	directions	en-tr	Take the red line and get off at the third stop.	Kırmızı hatta binin ve üçüncü durakta inin.
+t24	pharmacy	tr-en	Başım çok ağrıyor, ağrı kesici istiyorum.	I have a bad headache, I would like a painkiller.
+t25	pharmacy	tr-ar	Penisiline alerjim var.	عندي حساسية من البنسلين.
+t26	pharmacy	tr-en	Bu ilacı günde kaç kez almalıyım?	How many times a day should I take this medicine?
+t27	pharmacy	en-tr	Do not take more than two tablets a day.	Günde iki tabletten fazla almayın.
+t28	emergency	tr-ar	Lütfen ambulans çağırın!	من فضلك اتصل بالإسعاف!
+t29	emergency	tr-en	Pasaportumu kaybettim, Türk konsolosluğu nerede?	I lost my passport, where is the Turkish consulate?
+t30	emergency	ar-tr	لا تقلق، الشرطة قادمة	Merak etmeyin, polis geliyor.
