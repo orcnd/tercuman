@@ -23,15 +23,24 @@ AudioRecord 16 kHz ─▶ Silero VAD v5 ─▶ utterance (FloatArray) ─▶ job
 
 | File | Role |
 |---|---|
-| `MainActivity.kt` | UI, job queue, partner language (AR/EN), voice mode, setup flow, debug hooks |
+| `MainActivity.kt` | Split-screen UI only: buttons, partner-language labels, permission, debug hooks; implements `Conversation.Ui` |
+| `Conversation.kt` | Job queue (audio and typed text, one at a time), ASR, translation, speaking with the mic muted, replay |
+| `TranslationEngine.kt` | `TranslationEngine` interface and `TranslationChain` (engines in order, 3 s timeout each except the last, fallback on error/blank/timeout) |
+| `MlKitEngine.kt` | ML Kit engine (proprietary; `full` flavour only once flavours exist) |
+| `VoiceOutput.kt` | Supertonic neural voice with Google/system TTS fallback, time limits, warm-up, voice mode |
+| `Setup.kt` | What is missing (models, translation packs, system voices) and the one-time download |
+| `Transcript.kt` | Renders one half's log (labels, bold translations, direction marks) |
+| `Wav.kt` | 16-bit PCM WAV reader for the debug WAV hook (pure, unit-tested) |
 | `Listener.kt` | Mic loop + Silero VAD, `muted` flag, emits utterances |
 | `Asr.kt` | Whisper (auto language, re-decode forced when the guess is not TR/AR/EN) + Moonshine for Arabic |
-| `Lang.kt` | `Lang` enum (TR/AR/EN, locale, rtl) and `LangRouting` (pure: route, junk filter): unit-tested |
-| `Translator.kt` | ML Kit clients per pair, model download |
+| `Lang.kt` | `Lang` enum (TR/AR/EN, locale, rtl) and `LangRouting` (pure: route, junk filter), unit-tested |
 | `NeuralVoice.kt` | Supertonic 3 via `OfflineTts`, `generateWithConfigAndCallback` streamed to `AudioTrack`, warm-up |
 | `Speaker.kt` | Android TTS (prefers `com.google.android.tts`), picks an installed offline voice |
 | `ModelStore.kt` | Model files: names, exact byte sizes, Hugging Face URLs, download with 3 retries |
 | `res/layout/activity_main.xml` | Split screen: `trHalf` (top), control bar, `arHalf` (bottom, reused for AR and EN) |
+
+Log lines: `translated A->B: <text>` (parsed by scripts, keep the format) and `translation engine=<name> ms=<n>
+fallback=<bool>`.
 
 ## Models (downloaded on first run into `filesDir`)
 

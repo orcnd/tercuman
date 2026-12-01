@@ -16,8 +16,13 @@ suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont ->
     addOnFailureListener { cont.resumeWithException(it) }
 }
 
-/** On-device translation between Turkish and Arabic/English (ML Kit). Arabic output is MSA. */
-class Translator {
+/**
+ * On-device translation between Turkish and Arabic/English with Google ML Kit. Arabic output is MSA.
+ * Proprietary: it must stay out of the F-Droid flavour (see references/distribution.md).
+ */
+class MlKitEngine : TranslationEngine {
+    override val name = "mlkit"
+
     private fun mlkit(l: Lang) = when (l) {
         Lang.TR -> TranslateLanguage.TURKISH
         Lang.AR -> TranslateLanguage.ARABIC
@@ -32,7 +37,7 @@ class Translator {
 
     private val pairs = listOf(Lang.TR to Lang.AR, Lang.AR to Lang.TR, Lang.TR to Lang.EN, Lang.EN to Lang.TR)
 
-    suspend fun isReady(): Boolean {
+    override suspend fun isReady(): Boolean {
         val downloaded = RemoteModelManager.getInstance()
             .getDownloadedModels(TranslateRemoteModel::class.java).await()
             .map { it.language }.toSet()
@@ -41,12 +46,12 @@ class Translator {
     }
 
     /** Needs internet once (about 30 MB per language). */
-    suspend fun download() {
+    override suspend fun download() {
         val any = DownloadConditions.Builder().build()
         for ((f, t) in pairs) client(f, t).downloadModelIfNeeded(any).await()
     }
 
-    suspend fun translate(text: String, from: Lang, to: Lang): String = client(from, to).translate(text).await()
+    override suspend fun translate(text: String, from: Lang, to: Lang): String = client(from, to).translate(text).await()
 
-    fun close() = clients.values.forEach { it.close() }
+    override fun close() = clients.values.forEach { it.close() }
 }

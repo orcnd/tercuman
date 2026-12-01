@@ -10,6 +10,13 @@
   `distribution.md` for what that rules out (ML Kit, prebuilt AARs, LiteRT-LM binaries) and the anti-features.
 - The backlog below is mirrored as issues; the issues are the source of truth for order and scope from now on.
 
+## In progress
+
+- **#1 (branch `issue-1-extract-conversation-engine`, worktree `../tercuman-wt/issue-1`):** `MainActivity` split into
+  `Conversation`, `Setup`, `VoiceOutput`, `Transcript`, `Wav`, and `TranslationEngine` / `TranslationChain` with
+  `MlKitEngine` as the first engine. Debug extra `--es engine <name>`. 20 unit tests pass, debug APK builds.
+  **Not yet checked on the phone**; next: device-verifier run, then gate, commit approval, PR.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,
