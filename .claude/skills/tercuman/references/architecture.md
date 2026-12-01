@@ -49,7 +49,7 @@ fallback=<bool>`.
 | Whisper small int8 (sherpa) | ~375 MB | `csukuangfj/sherpa-onnx-whisper-small` | MIT | Good Turkish, language ID for tr/ar/en; base/tiny too weak, turbo too slow on SD865 |
 | Moonshine base ar quantized (2026-02-27) | ~141 MB | `csukuangfj2/sherpa-onnx-moonshine-base-ar-quantized-2026-02-27` | Moonshine Community (non-commercial) | ~0.1 s, better on Gulf phrasing than Whisper small |
 | Supertonic 3 int8 (2026-05-11) | ~145 MB | `csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11` | MIT | One natural voice model for TR, AR, EN (31 languages), 10 voices; sid 5 = F1, 0 = M1 |
-| Silero VAD v5 | 2 MB | bundled in `assets/` | MIT | Sentence cutting |
+| Silero VAD v6.3 | 2 MB | bundled in `assets/` (sha256 in `tools/fetch_deps.sh`) | MIT | Sentence cutting; same onset timing as v5 on the desktop check, newer model is tuned for phone audio |
 | ML Kit TR, AR (+EN built in) | ~30 MB each | Google Play services | Google terms | Fast, free, offline; quality only fair |
 
 ## Measured on the phone (S20 FE, 2026-12-01)

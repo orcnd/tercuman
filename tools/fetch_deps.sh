@@ -18,5 +18,7 @@ fetch() { # <url> <destination>
 }
 
 fetch "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$V/sherpa-onnx-$V.aar" "app/libs/sherpa-onnx-$V.aar"
-fetch "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad_v5.onnx" app/src/main/assets/silero_vad_v5.onnx
+# Silero VAD v6.3 (MIT). It is also committed under app/src/main/assets; this restores it if missing.
+fetch "https://github.com/snakers4/silero-vad/raw/v6.3/src/silero_vad/data/silero_vad.onnx" app/src/main/assets/silero_vad_v6.onnx
+echo "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31  app/src/main/assets/silero_vad_v6.onnx" | shasum -a 256 -c --quiet
 echo "dependencies ready"

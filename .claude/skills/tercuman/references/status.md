@@ -17,6 +17,12 @@
   `MlKitEngine` as the first engine. Debug extra `--es engine <name>`. 20 unit tests pass, debug APK builds.
   **Not yet checked on the phone**; next: device-verifier run, then gate, commit approval, PR.
 
+- **#24 first word lost (branch `issue-24-continuous-listening`, stacked on #1):** desktop checks ruled out the
+  VAD cutting the word and Whisper dropping it in quiet audio; the mute window while the phone speaks is the main
+  suspect. Branch adds per-utterance logs (`utterance … likely clipped`), WAV dumps with 500 ms context in debug
+  builds, Silero VAD v6.3 (loads in sherpa-onnx 2.0.3), and a pre-roll ring buffer (off until phone data decides).
+  Next: owner talks to the phone, pull logs and dumps, then prototype WebRTC AEC3 for continuous listening + barge-in.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,
