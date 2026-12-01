@@ -66,6 +66,13 @@
   shrinks to 12 sp for long text, 🔊 works for restored history, history trims without rewriting on every add and
   escapes carriage returns, self-test passes cancellation through. 60 tests.
 
+- **Round 7 `round-7-dubai-glossary`:** pure `Glossary` repairs Dubai names Whisper mishears, fuzzy over 1 to 4
+  glued words, keeping Turkish endings ("Burj Kalifane" -> "Burj Khalifa ne", "Abud Habib'e" -> "Abu Dhabi'ye",
+  "Noel kartı" -> "Nol kartı"), 24 places, TR and EN only, applied after recognition and logged (`glossary:`).
+  Desktop: 18 place sentences read by macOS voices, Whisper got 14 names wrong, the glossary fixes 10; misses:
+  "Molov dej mi rejc", "Gord Solca", Sharjah heard as Arabic script, "gold su kindera". No change to any of 100+
+  eval and phrasebook sentences (unit test). 65 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

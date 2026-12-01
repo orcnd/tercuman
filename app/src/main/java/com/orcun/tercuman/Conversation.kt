@@ -206,7 +206,9 @@ class Conversation(
                 if (heard == null) { ui.status("Ses algılanmadı. $HOLD_TEXT"); return }
                 Log.i(TAG, "heard ${heard.lang} in ${heard.millis} ms: ${heard.text}")
                 if (LangRouting.isJunk(heard.text)) { ui.status(idleText()); return }
-                heard.text to heard.lang
+                val fixed = Glossary.fix(heard.text, heard.lang)
+                if (fixed != heard.text) Log.i(TAG, "glossary: ${heard.text} -> $fixed")
+                fixed to heard.lang
             }
         }
         if (from != Lang.TR && from != partner) partner = from
