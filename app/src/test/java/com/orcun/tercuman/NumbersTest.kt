@@ -46,6 +46,29 @@ class NumbersTest {
         assertEquals(listOf(Price(40.0, AED)), Numbers.prices("أربعين درهم"))
     }
 
+    @Test fun digitsFollowedByAScaleWord() {
+        assertEquals(listOf(Price(5000.0, AED)), Numbers.prices("5 bin dirhem"))
+        assertEquals(listOf(Price(300.0, AED)), Numbers.prices("3 yüz dirhem"))
+        assertEquals(listOf(Price(2000.0, AED)), Numbers.prices("2 thousand dirhams"))
+    }
+
+    @Test fun capitalDottedIStartsATurkishNumber() =
+        assertEquals(listOf(Price(250.0, AED)), Numbers.prices("İki yüz elli dirhem"))
+
+    @Test fun spokenRangesKeepTheLastValueInsteadOfAddingUp() {
+        assertEquals(listOf(Price(10.0, TRY)), Numbers.prices("beş on lira"))
+        assertEquals(listOf(Price(300.0, AED)), Numbers.prices("iki üç yüz dirhem"))
+        assertEquals(listOf(Price(30.0, AED)), Numbers.prices("twenty thirty dirhams"))
+        // Real compounds still add up.
+        assertEquals(listOf(Price(25.0, AED)), Numbers.prices("twenty five dirhams"))
+        assertEquals(listOf(Price(35.0, AED)), Numbers.prices("otuz beş dirhem"))
+        assertEquals(listOf(Price(15.0, AED)), Numbers.prices("on beş dirhem"))
+        assertEquals(listOf(Price(25.0, AED)), Numbers.prices("خمسة وعشرين درهم"))
+    }
+
+    @Test fun aCurrencyBeforeANumberWordIsNotAPrice() =
+        assertEquals(emptyList<Price>(), Numbers.prices("You can pay in AED on arrival"))
+
     @Test fun numbersWithoutCurrencyAreNotPrices() {
         assertEquals(emptyList<Price>(), Numbers.prices("Saat 8.30'da dört kişilik masa"))
         assertEquals(emptyList<Price>(), Numbers.prices("Room 405 please"))

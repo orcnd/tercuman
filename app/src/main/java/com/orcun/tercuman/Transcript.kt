@@ -13,7 +13,12 @@ import android.widget.TextView
 /** One half of the split screen's running log: small grey labels, large bold translations, mixed text direction. */
 class Transcript(private val view: TextView, private val scroll: ScrollView, private val mutedColor: Int) {
 
+    /** The newest translation on this half, for "Büyük göster". */
+    var lastTranslation: Pair<Lang, String>? = null
+        private set
+
     fun append(lang: Lang, text: String, kind: Conversation.Kind) {
+        if (kind == Conversation.Kind.TRANSLATED) lastTranslation = lang to text
         val sb = SpannableStringBuilder(view.text)
         if (sb.isNotEmpty()) sb.append("\n\n")
         // An invisible direction mark makes Arabic lines run right-to-left and English left-to-right in one view.
@@ -32,7 +37,7 @@ class Transcript(private val view: TextView, private val scroll: ScrollView, pri
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
     }
 
-    fun clear() { view.text = "" }
+    fun clear() { view.text = ""; lastTranslation = null }
 
     companion object {
         /** Label in the language of the half it appears on. */

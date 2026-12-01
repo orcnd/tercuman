@@ -38,6 +38,8 @@ class MainActivity : Activity(), Conversation.Ui {
     private lateinit var talkTr: Button
     private lateinit var talkPartner: Button
     private lateinit var level: ProgressBar
+    /** The talk button being held; the other one is ignored until it is let go. */
+    private var activeTalk: Button? = null
     private lateinit var setup: Button
     private lateinit var trLog: Transcript
     private lateinit var partnerLog: Transcript
@@ -83,6 +85,12 @@ class MainActivity : Activity(), Conversation.Ui {
         }
         conversation.aedToTry = prefs().getFloat("aedToTry", 0f).takeIf { it > 0f }?.toDouble()
         findViewById<Button>(R.id.rate).setOnClickListener { askRate() }
+        findViewById<Button>(R.id.trBig).setOnClickListener { showBig(trLog) }
+        findViewById<Button>(R.id.arBig).setOnClickListener { showBig(partnerLog) }
+        findViewById<Button>(R.id.phrases).setOnClickListener { pickCategory() }
+        findViewById<Button>(R.id.clear).setOnClickListener {
+            trLog.clear(); partnerLog.clear(); conversation.clearHistory(); status("Konuşma temizlendi.")
+        }
         findViewById<Button>(R.id.trReplay).setOnClickListener { conversation.replay(Lang.TR) }
         findViewById<Button>(R.id.arReplay).setOnClickListener { conversation.replay(conversation.partner) }
         findViewById<TextView>(R.id.partnerLabel).setOnClickListener {
@@ -183,13 +191,17 @@ class MainActivity : Activity(), Conversation.Ui {
     /** Records while the button is held; letting go (or sliding off it) sends the clip as [side]'s speech. */
     private fun wireTalkButton(b: Button, side: Side) = b.setOnTouchListener { v, e ->
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> if (canTalk()) {
+            MotionEvent.ACTION_DOWN -> if (activeTalk == null && canTalk()) {
+                activeTalk = b
                 v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 conversation.startTalking(side); talkLook(b, true)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (conversation.isTalking) v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                conversation.stopTalking(); talkLook(b, false)
+                if (activeTalk === b) {
+                    v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    conversation.stopTalking(); talkLook(b, false)
+                    activeTalk = null
+                }
                 if (e.actionMasked == MotionEvent.ACTION_UP) v.performClick()
             }
         }
@@ -239,6 +251,32 @@ class MainActivity : Activity(), Conversation.Ui {
         }
     }
 
+    private fun showBig(half: Transcript) {
+        val (lang, text) = half.lastTranslation ?: run { status("Henüz gösterilecek çeviri yok."); return }
+        BigView.show(this, text, lang) { conversation.replay(lang) }
+    }
+
+    private val phrasebook by lazy {
+        runCatching { Phrasebook.parse(assets.open("phrasebook.tsv").bufferedReader().readText()) }
+            .onFailure { Log.e(TAG, "phrasebook unreadable", it) }.getOrDefault(emptyList())
+    }
+
+    /** 📖: category, then phrase; the phrase is spoken in the partner's language and can be shown big. */
+    private fun pickCategory() {
+        val cats = Phrasebook.categories(phrasebook)
+        AlertDialog.Builder(this).setTitle("Hazır cümleler")
+            .setItems(cats.toTypedArray()) { _, i -> pickPhrase(phrasebook.filter { it.category == cats[i] }) }
+            .show()
+    }
+
+    private fun pickPhrase(list: List<Phrasebook.Phrase>) {
+        val lang = conversation.partner
+        val rows = list.map { "${it.tr}\n${it.text(lang)}" }.toTypedArray()
+        AlertDialog.Builder(this).setTitle(list.first().category)
+            .setItems(rows) { _, i -> conversation.sayPhrase(list[i]) }
+            .show()
+    }
+
     /** Lira per dirham for the 💰 price line. Typed once; offline, so the owner keeps it current. */
     private fun askRate() {
         val input = EditText(this).apply {
@@ -284,7 +322,8 @@ class MainActivity : Activity(), Conversation.Ui {
         (if (lang == Lang.TR) trLog else partnerLog).append(lang, text, kind)
 
     override fun onPause() {
-        conversation.stopTalking(); talkLook(talkTr, false); talkLook(talkPartner, false)
+        activeTalk?.let { conversation.stopTalking(); talkLook(it, false) }
+        activeTalk = null
         super.onPause()
     }
 

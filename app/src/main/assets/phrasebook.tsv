@@ -1,0 +1,44 @@
+# Offline phrasebook (#4): category <TAB> Turkish <TAB> Arabic (MSA) <TAB> English. Lines starting with # are skipped.
+# Arabic checked by the translation-reviewer agent (model, 2026-12-02); no native speaker check yet.
+🚕 Taksi	Bu adrese gidebilir misiniz?	هل يمكنك أن تأخذني إلى هذا العنوان؟	Can you take me to this address?
+🚕 Taksi	Taksimetreyi açar mısınız?	هل يمكنك تشغيل العدّاد من فضلك؟	Could you turn on the meter, please?
+🚕 Taksi	Burada durabilir misiniz?	هل يمكنك التوقف هنا؟	Can you stop here, please?
+🚕 Taksi	Havalimanına gitmek istiyorum.	أريد الذهاب إلى المطار.	I want to go to the airport.
+🚕 Taksi	Ne kadar sürer?	كم من الوقت يستغرق ذلك؟	How long will it take?
+🚕 Taksi	Lütfen biraz daha yavaş gidin.	من فضلك، خفّف السرعة قليلًا.	Please drive a little slower.
+🛍 Alışveriş	Bu ne kadar?	كم سعر هذا؟	How much is this?
+🛍 Alışveriş	Çok pahalı, indirim yapar mısınız?	هذا غالٍ جدًا، هل يمكنك أن تخفّض السعر؟	That is too expensive, can you give me a discount?
+🛍 Alışveriş	Kartla ödeyebilir miyim?	هل يمكنني الدفع بالبطاقة؟	Can I pay by card?
+🛍 Alışveriş	Nakit ödeyeceğim.	سأدفع نقدًا.	I will pay in cash.
+🛍 Alışveriş	Fiş alabilir miyim?	هل يمكنني الحصول على إيصال؟	Can I have a receipt?
+🛍 Alışveriş	Sadece bakıyorum, teşekkürler.	أنا أتفرّج فقط، شكرًا.	I am just looking, thank you.
+🛍 Alışveriş	Daha büyük bedeni var mı?	هل يوجد مقاس أكبر؟	Do you have a bigger size?
+🍽 Yemek	İki kişilik masa lütfen.	طاولة لشخصين من فضلك.	A table for two, please.
+🍽 Yemek	Menüyü görebilir miyim?	هل يمكنني رؤية قائمة الطعام؟	Can I see the menu?
+🍽 Yemek	Acı olmasın lütfen.	لا أريده حارًّا، من فضلك.	Not spicy, please.
+🍽 Yemek	Su alabilir miyim?	هل يمكنني الحصول على ماء؟	Can I have some water?
+🍽 Yemek	Hesap lütfen.	الحساب من فضلك.	The bill, please.
+🍽 Yemek	Yer fıstığı alerjim var.	لديّ حساسية من الفول السوداني.	I am allergic to peanuts.
+🍽 Yemek	Vejetaryen yemeğiniz var mı?	هل لديكم أطباق نباتية؟	Do you have vegetarian dishes?
+💊 Sağlık	En yakın eczane nerede?	أين أقرب صيدلية؟	Where is the nearest pharmacy?
+💊 Sağlık	Baş ağrısı için ilaç istiyorum.	أريد دواءً للصداع.	I need medicine for a headache.
+💊 Sağlık	Doktora ihtiyacım var.	أحتاج إلى طبيب.	I need a doctor.
+💊 Sağlık	Lütfen ambulans çağırın.	من فضلك اتصل بالإسعاف.	Please call an ambulance.
+💊 Sağlık	Midem bulanıyor.	أشعر بالغثيان.	I feel nauseous.
+🏨 Otel	Rezervasyonum var.	لديّ حجز.	I have a reservation.
+🏨 Otel	Kahvaltı saat kaçta?	في أي ساعة الفطور؟	What time is breakfast?
+🏨 Otel	Odadaki klima çalışmıyor.	المكيّف في الغرفة لا يعمل.	The air conditioning in the room is not working.
+🏨 Otel	Wi-Fi şifresi nedir?	ما هي كلمة مرور الواي فاي؟	What is the Wi-Fi password?
+🏨 Otel	Geç çıkış yapabilir miyim?	هل يمكنني تسجيل المغادرة في وقت متأخر؟	Can I check out late?
+🧭 Yol	Metro istasyonu nerede?	أين محطة المترو؟	Where is the metro station?
+🧭 Yol	Tuvalet nerede?	أين دورة المياه؟	Where is the toilet?
+🧭 Yol	Yürüyerek ne kadar uzak?	كم يبعد سيرًا على الأقدام؟	How far is it on foot?
+🧭 Yol	Haritada gösterebilir misiniz?	هل يمكنك أن تريني على الخريطة؟	Can you show me on the map?
+🧭 Yol	Kayboldum.	لقد ضللت الطريق.	I am lost.
+🙏 Nezaket	Merhaba!	مرحبًا!	Hello!
+🙏 Nezaket	Çok teşekkür ederim.	شكرًا جزيلًا.	Thank you very much.
+🙏 Nezaket	Anlamadım, tekrar eder misiniz?	لم أفهم، هل يمكنك التكرار من فضلك؟	I did not understand, could you say it again?
+🙏 Nezaket	Dilinizi bilmiyorum, bu uygulama çeviriyor.	لا أتكلم لغتك، هذا التطبيق يترجم لي.	I do not speak your language, this app translates for me.
+🙏 Nezaket	Lütfen telefona doğru konuşun.	من فضلك تحدّث قريبًا من الهاتف.	Please speak close to the phone.
+🆘 Acil	Yardım edin!	ساعدوني!	Help!
+🆘 Acil	Polisi arayın!	اتصلوا بالشرطة!	Call the police!

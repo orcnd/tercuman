@@ -10,22 +10,28 @@ import android.util.Log
  * Records the microphone while the talk button is held. The mic opens on [press] and the whole clip, plus a short
  * tail after [release], goes to [onClip] in one piece: nothing is cut by a VAD, so the first word cannot be lost.
  */
-class PushToTalk(private val onClip: (FloatArray) -> Unit, private val onLevel: (Float) -> Unit = {}) {
+class PushToTalk(private val onClip: (FloatArray, Side) -> Unit, private val onLevel: (Float) -> Unit = {}) {
 
     @Volatile private var holding = false
     @Volatile private var finishing = false
+    /** Whose button the current clip belongs to; fixed for the whole clip. */
+    @Volatile private var side = Side.ANY
     private var thread: Thread? = null
 
     val isRecording get() = thread?.isAlive == true
 
     @SuppressLint("MissingPermission") // checked by the caller
-    fun press() {
-        holding = true
+    fun press(s: Side) {
         val t = thread
         if (t != null && t.isAlive) {
-            if (!finishing) return // pressed again during the tail: the same clip continues
-            t.join(500) // the last clip is being handed over; start a new one right after
+            // The same speaker pressing again during the tail continues the clip.
+            if (!finishing && s == side) { holding = true; return }
+            // Another speaker, or the clip is closing: let the old clip end with its own side first.
+            holding = false
+            t.join(1_000)
         }
+        side = s
+        holding = true
         finishing = false
         thread = Thread(::record, "push-to-talk").also { it.start() }
     }
@@ -43,6 +49,7 @@ class PushToTalk(private val onClip: (FloatArray) -> Unit, private val onLevel: 
         val clip = FloatArray(Clip.MAX_SAMPLES)
         var size = 0
         val tail = Clip.Tail()
+        val clipSide = side
         try {
             record.startRecording()
             while (size < clip.size) {
@@ -60,7 +67,7 @@ class PushToTalk(private val onClip: (FloatArray) -> Unit, private val onLevel: 
             record.release()
         }
         Log.i(TAG, "clip ${size * 1000L / Clip.SAMPLE_RATE} ms")
-        onClip(clip.copyOf(size))
+        onClip(clip.copyOf(size), clipSide)
     }
 
     private companion object {

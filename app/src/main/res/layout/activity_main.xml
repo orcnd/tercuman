@@ -30,6 +30,13 @@
                 android:textStyle="bold"
                 android:letterSpacing="0.1" />
             <Button
+                android:id="@+id/trBig"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:minWidth="0dp"
+                android:text="⛶ Büyük" />
+            <Button
                 android:id="@+id/trReplay"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
@@ -105,6 +112,18 @@
                 android:minWidth="0dp"
                 android:text="⇅" />
             <Button
+                android:id="@+id/phrases"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:text="📖" />
+            <Button
+                android:id="@+id/clear"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:text="🗑" />
+            <Button
                 android:id="@+id/rate"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -154,6 +173,13 @@
                 android:text="العربية  ⇄ EN"
                 android:textColor="@color/ar_accent"
                 android:textStyle="bold" />
+            <Button
+                android:id="@+id/arBig"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:minWidth="0dp"
+                android:text="⛶" />
             <Button
                 android:id="@+id/arReplay"
                 style="?android:attr/borderlessButtonStyle"

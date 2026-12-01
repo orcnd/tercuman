@@ -86,6 +86,16 @@ object Numbers {
         else (groups.dropLast(1).joinToString("") + "." + last).toDouble()
     }
 
+    /** True when [next] cannot continue a number ending in [last]: unit after unit, ten after ten or unit. */
+    private fun isRangeStep(last: Long, next: Long, joined: Boolean): Boolean {
+        val lastUnit = last in 1..9
+        return when {
+            next in 1..19 -> lastUnit || last in 11..19   // "beş on", "iki üç"; "on beş" (15) is fine
+            next in 20..90 && next % 10 == 0L -> last < 100 && !(lastUnit && joined) // "twenty thirty"; not "خمسة وعشرين"
+            else -> false
+        }
+    }
+
     private fun combine(values: List<Long>): Long {
         var total = 0L
         var current = 0L
@@ -99,27 +109,48 @@ object Numbers {
 
     /** Prices in [text], in order of appearance, each listed once. */
     fun prices(text: String): List<Price> {
-        val tokens = tokenRe.findAll(westernDigits(text).lowercase(Locale.ROOT)).map { it.value }.toList()
+        // "İ".lowercase(ROOT) leaves a combining dot ("i̇ki"), so Turkish capitals are folded by hand first.
+        val folded = westernDigits(text).replace('İ', 'i').replace('I', 'ı').lowercase(Locale.ROOT)
+        val tokens = tokenRe.findAll(folded).map { it.value }.toList()
         val out = ArrayList<Price>()
         var i = 0
         while (i < tokens.size) {
             val start = i
             var amount: Double? = null
+            var fromDigits = false
             if (tokens[i][0].isDigit()) {
-                amount = digitsValue(tokens[i]); i++
-            } else if (wordValue(tokens[i]) != null || (tokens[i] == "a" && i + 1 < tokens.size && wordValue(tokens[i + 1]) != null)) {
-                val values = ArrayList<Long>()
+                amount = digitsValue(tokens[i]); i++; fromDigits = true
+                // "5 bin dirhem", "2 thousand dirhams": a scale word after the digits multiplies them.
                 while (i < tokens.size) {
                     val v = wordValue(tokens[i])
-                    if (v != null) { values += v; i++ }
-                    else if (tokens[i] in connectors && i + 1 < tokens.size && wordValue(tokens[i + 1]) != null) i++
-                    else break
+                    if (v == HUNDRED) amount = amount!! * 100 else if (v == THOUSAND) amount = amount!! * 1000 else break
+                    i++
+                }
+            } else if (wordValue(tokens[i]) != null || (tokens[i] == "a" && i + 1 < tokens.size && wordValue(tokens[i + 1]) != null)) {
+                val values = ArrayList<Long>()
+                var last: Long? = null // last unit or ten since the latest scale word
+                var joined = false     // the word was tied to the previous one with Arabic "و"
+                while (i < tokens.size) {
+                    val v = wordValue(tokens[i])
+                    if (v != null) {
+                        joined = joined || (tokens[i][0] == 'و' && numberWords[tokens[i]] == null)
+                        // "beş on lira", "twenty thirty": a spoken range or a correction, not one number. Keep the
+                        // last one ("خمسة وعشرين" is fine: Arabic puts units before tens, joined by و).
+                        if (v > 0 && last != null && isRangeStep(last, v, joined)) { values.clear() }
+                        values += v
+                        last = if (v > 0) v else null
+                        joined = false
+                        i++
+                    } else if (tokens[i] in connectors && i + 1 < tokens.size && wordValue(tokens[i + 1]) != null) {
+                        joined = tokens[i] == "و"; i++
+                    } else break
                 }
                 if (values.isNotEmpty()) amount = combine(values).toDouble()
             }
             if (amount == null) { i++; continue }
             val after = tokens.getOrNull(i)?.let { currencyWords[it] }
-            val before = tokens.getOrNull(start - 1)?.takeIf { it in prefixCurrencies }?.let { currencyWords[it] }
+            // "AED 55" yes, "AED on arrival" no: a currency before the amount needs digits.
+            val before = tokens.getOrNull(start - 1)?.takeIf { fromDigits && it in prefixCurrencies }?.let { currencyWords[it] }
             val cur = after ?: before
             if (cur != null) {
                 out += Price(amount, cur)

@@ -39,6 +39,14 @@
   (TR, EN, AR incl. و/ب prefixes) next to dirham/AED/TL/USD/EUR; after each translation a large 💰 line on the
   Turkish half shows e.g. "40 AED ≈ 480 TL". 💱 button sets the lira rate (prefs, offline). 41 tests.
 
+- **Round 3 `round-3-show-and-phrases`:** #5: ⛶ on each half shows its latest translation full screen (white on
+  black, auto-sized, RTL for Arabic, ⇅ to turn it, 🔊 replay); 🗑 clears both halves. #4: 📖 phrasebook, 42 phrases in
+  8 situations (`assets/phrasebook.tsv`, TR/AR/EN, Arabic checked by the translation-reviewer agent, 8 rows reworded;
+  native check still open); a tap shows it on both halves and speaks it in the partner language. Review fixes for
+  rounds 1-2: each clip keeps the side it was pressed with (a quick switch of speaker mislabelled clips), the
+  second talk button is ignored while one is held, prices: "5 bin dirhem" = 5.000, "İki yüz elli" = 250, spoken
+  ranges ("beş on lira") keep the last value, "AED on arrival" is not a price. 47 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

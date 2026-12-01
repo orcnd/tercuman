@@ -44,9 +44,10 @@ class Conversation(
     private val asrThread = asrExecutor.asCoroutineDispatcher()
     private var asr: Asr? = null
     private var clean: CleanAudio? = null
-    @Volatile private var side = Side.ANY
+    /** Side of the latest press, for the status text only; each clip carries its own side. */
+    private var side = Side.ANY
     private val ptt = PushToTalk(
-        onClip = { samples -> jobs.trySend(Audio(samples, side)) },
+        onClip = { samples, s -> jobs.trySend(Audio(samples, s)) },
         onLevel = { v -> scope.launch { ui.level(v) } },
     )
     private val lastTranslation = HashMap<Lang, String>()
@@ -98,7 +99,7 @@ class Conversation(
     fun startTalking(s: Side) {
         side = s
         voice.stop()
-        ptt.press()
+        ptt.press(s)
         ui.status(talkingText())
     }
 
@@ -112,6 +113,18 @@ class Conversation(
     }
 
     private fun idleText() = if (isTalking) talkingText() else READY_TEXT
+
+    /** A phrasebook entry: shown on both halves and spoken in the partner's language, no recognition or translation. */
+    fun sayPhrase(p: Phrasebook.Phrase) {
+        val to = partner
+        ui.show(Lang.TR, p.tr, Kind.TYPED)
+        ui.show(to, p.text(to), Kind.TRANSLATED)
+        lastTranslation[to] = p.text(to)
+        scope.launch { speak(p.text(to), to); ui.status(idleText()) }
+    }
+
+    /** Forgets the last translations (the 🗑 button); the screen is cleared by the caller. */
+    fun clearHistory() = lastTranslation.clear()
 
     fun replay(lang: Lang) {
         val text = lastTranslation[lang] ?: return
