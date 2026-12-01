@@ -50,7 +50,8 @@ class MainActivity : Activity(), Conversation.Ui {
         voice = VoiceOutput(models, speaker)
         voice.mode = runCatching { VoiceOutput.Mode.valueOf(prefs().getString("voice", null)!!) }.getOrDefault(VoiceOutput.Mode.FEMALE)
         val translation = TranslationChain(listOf(MlKitEngine()))
-        conversation = Conversation(scope, assets, models, translation, voice, this)
+        val dumps = if (BuildConfig.DEBUG) java.io.File(filesDir, "utterances") else null
+        conversation = Conversation(scope, assets, models, translation, voice, this, dumps)
         setupFlow = Setup(models, translation, speaker, voice)
 
         mic.setOnClickListener { toggleListening() }

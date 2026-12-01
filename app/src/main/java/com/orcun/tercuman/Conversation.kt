@@ -22,6 +22,8 @@ class Conversation(
     val translation: TranslationChain,
     private val voice: VoiceOutput,
     private val ui: Ui,
+    /** Debug builds: where the listener writes each utterance as a WAV (issue #24 diagnostics). */
+    private val utteranceDumpDir: java.io.File? = null,
 ) {
     interface Ui {
         fun status(text: String)
@@ -77,6 +79,7 @@ class Conversation(
             assets,
             onUtterance = { samples -> jobs.trySend(Audio(samples)) },
             onSpeaking = { on -> if (on) scope.launch { ui.status("🗣 Konuşma algılandı…") } },
+            dumpDir = utteranceDumpDir,
         ).also { listener = it }
         l.start()
     }

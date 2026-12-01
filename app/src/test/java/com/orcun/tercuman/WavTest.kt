@@ -34,4 +34,9 @@ class WavTest {
     fun missingDataChunkThrows() {
         Wav.readPcm16(ByteArray(12))
     }
+
+    @Test fun encodeThenReadRoundTrips() {
+        val x = floatArrayOf(0f, 0.25f, -0.5f, 0.999f)
+        assertArrayEquals(x, Wav.readPcm16(Wav.encodePcm16(x, 16_000)), 1e-4f)
+    }
 }

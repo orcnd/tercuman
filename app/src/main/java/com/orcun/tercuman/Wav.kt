@@ -19,4 +19,16 @@ object Wav {
         }
         error("no WAV data chunk")
     }
+
+    /** 16-bit mono PCM WAV file bytes for [samples] in [-1, 1] (clipped). */
+    fun encodePcm16(samples: FloatArray, sampleRate: Int): ByteArray {
+        val data = samples.size * 2
+        val b = ByteBuffer.allocate(44 + data).order(ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray(Charsets.US_ASCII)).putInt(36 + data).put("WAVE".toByteArray(Charsets.US_ASCII))
+        b.put("fmt ".toByteArray(Charsets.US_ASCII)).putInt(16).putShort(1).putShort(1)
+            .putInt(sampleRate).putInt(sampleRate * 2).putShort(2).putShort(16)
+        b.put("data".toByteArray(Charsets.US_ASCII)).putInt(data)
+        for (x in samples) b.putShort((x.coerceIn(-1f, 1f) * 32767f).toInt().toShort())
+        return b.array()
+    }
 }
