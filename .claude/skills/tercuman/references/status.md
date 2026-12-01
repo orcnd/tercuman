@@ -25,6 +25,14 @@
   **not committed, not yet checked on the phone**. Next: install, owner holds and talks in TR/AR/EN, pull
   `files/utterances` raw/mix pairs, tune `--ef denoise`; then device-verifier, gate, commit approval, PR.
 
+## Improvement rounds (2026-12-02, owner asked for a 5 hour loop; branches `round-<n>-<slug>`, stacked)
+
+- **Round 1 `round-1-two-buttons`:** two push-to-talk buttons at the bottom, 🎤 Türkçe and 🎤 عربي/English. The
+  owner's button forces Turkish, the partner's limits detection to AR/EN (`LangRouting.forcedFor`, `routePartner`),
+  so a partner clip can never be read as Turkish and the Azerbaijani/Persian guess plus re-decode is gone. Level
+  meter above the buttons, haptic tick on press and release. Debug hook `--es side owner|partner`. 32 tests.
+  Desktop: forced TR decode 2.33 s vs auto 2.51 s for three sentences; the gain is fewer misdetections, not speed.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

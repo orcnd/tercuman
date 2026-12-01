@@ -12,6 +12,9 @@ enum class Lang(val code: String, val locale: Locale, val rtl: Boolean) {
     val trName: String get() = when (this) { TR -> "Türkçe"; AR -> "Arapça"; EN -> "İngilizce" }
 }
 
+/** Which talk button was held: the owner's means Turkish, the partner's means Arabic or English. */
+enum class Side { OWNER, PARTNER, ANY }
+
 /** Pure helpers for deciding which language an utterance was in and whether to keep it. */
 object LangRouting {
 
@@ -42,6 +45,31 @@ object LangRouting {
                 hasTurkishLetters(text) -> Lang.TR
                 partner == Lang.EN -> Lang.EN
                 else -> Lang.TR
+            } to true
+        }
+
+    /** The language to force for a clip from [side]; null = detect. The `Dil` override wins where it fits. */
+    fun forcedFor(side: Side, forced: Lang?): Lang? = when (side) {
+        Side.OWNER -> Lang.TR
+        Side.PARTNER -> forced?.takeIf { it != Lang.TR }
+        Side.ANY -> forced
+    }
+
+    /** Languages Whisper confuses Arabic with. */
+    private val arabicLike = setOf("fa", "ur", "ps", "ku", "he")
+
+    /**
+     * Picks AR or EN for a clip from the partner's button (never TR). A Turkish or Azerbaijani guess means Whisper
+     * was confused, so the current partner language is assumed. The Boolean says whether to decode again forced.
+     */
+    fun routePartner(rawLang: String, text: String, partner: Lang): Pair<Lang, Boolean> =
+        when (val l = normalize(rawLang)) {
+            "ar" -> Lang.AR to false
+            "en" -> Lang.EN to false
+            else -> when {
+                hasArabicScript(text) || l in arabicLike -> Lang.AR
+                l == "tr" || l == "az" -> if (partner == Lang.TR) Lang.AR else partner
+                else -> Lang.EN
             } to true
         }
 

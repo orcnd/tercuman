@@ -15,6 +15,15 @@ object Clip {
 
     fun tooShort(samples: FloatArray) = samples.size < MIN_SAMPLES
 
+    /** Loudness of a mic window for the level meter: -60 dBFS (or quieter) = 0, full scale = 1. */
+    fun level(window: ShortArray, n: Int): Float {
+        if (n <= 0) return 0f
+        var sum = 0.0
+        for (i in 0 until n) { val v = window[i] / 32768.0; sum += v * v }
+        val db = 10 * kotlin.math.log10(sum / n + 1e-12)
+        return ((db + 60) / 60).toFloat().coerceIn(0f, 1f)
+    }
+
     /**
      * Mixes the noise filter's output with the raw clip. On the desktop check (#24, 7 sentences, street and babble
      * noise) the filtered clip alone made Whisper worse, a 50/50 mix made it better in street noise and no worse in

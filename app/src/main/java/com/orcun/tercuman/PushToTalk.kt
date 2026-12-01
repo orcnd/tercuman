@@ -10,7 +10,7 @@ import android.util.Log
  * Records the microphone while the talk button is held. The mic opens on [press] and the whole clip, plus a short
  * tail after [release], goes to [onClip] in one piece: nothing is cut by a VAD, so the first word cannot be lost.
  */
-class PushToTalk(private val onClip: (FloatArray) -> Unit) {
+class PushToTalk(private val onClip: (FloatArray) -> Unit, private val onLevel: (Float) -> Unit = {}) {
 
     @Volatile private var holding = false
     @Volatile private var finishing = false
@@ -50,6 +50,7 @@ class PushToTalk(private val onClip: (FloatArray) -> Unit) {
                 if (n < 0) { Log.w(TAG, "mic read failed: $n"); break }
                 for (i in 0 until n) clip[size + i] = shorts[i] / 32768f
                 size += n
+                if (holding) onLevel(Clip.level(shorts, n))
                 if (tail.done(holding, n)) break
             }
             finishing = true

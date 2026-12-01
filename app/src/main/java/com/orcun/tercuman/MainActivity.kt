@@ -8,11 +8,13 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ProgressBar
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +34,9 @@ class MainActivity : Activity(), Conversation.Ui {
     private lateinit var setupFlow: Setup
 
     private lateinit var status: TextView
-    private lateinit var talk: Button
+    private lateinit var talkTr: Button
+    private lateinit var talkPartner: Button
+    private lateinit var level: ProgressBar
     private lateinit var setup: Button
     private lateinit var trLog: Transcript
     private lateinit var partnerLog: Transcript
@@ -42,7 +46,9 @@ class MainActivity : Activity(), Conversation.Ui {
         setContentView(R.layout.activity_main)
 
         status = findViewById(R.id.status)
-        talk = findViewById(R.id.talk)
+        talkTr = findViewById(R.id.talkTr)
+        talkPartner = findViewById(R.id.talkPartner)
+        level = findViewById(R.id.level)
         setup = findViewById(R.id.setup)
         trLog = Transcript(findViewById(R.id.trLog), findViewById(R.id.trScroll), getColor(R.color.muted))
         partnerLog = Transcript(findViewById(R.id.arLog), findViewById(R.id.arScroll), getColor(R.color.muted))
@@ -56,7 +62,8 @@ class MainActivity : Activity(), Conversation.Ui {
         conversation = Conversation(scope, assets, models, translation, voice, this, dumps)
         setupFlow = Setup(models, translation, speaker, voice)
 
-        wireTalkButton()
+        wireTalkButton(talkTr, Side.OWNER)
+        wireTalkButton(talkPartner, Side.PARTNER)
         setup.setOnClickListener { runSetup() }
         findViewById<Button>(R.id.mode).setOnClickListener { cycleMode(it as Button) }
         findViewById<Button>(R.id.voice).apply {
@@ -96,7 +103,7 @@ class MainActivity : Activity(), Conversation.Ui {
     /**
      * Debug builds only, for adb-driven tests: `--ez setup true` runs setup, `--es engine <name>` puts that
      * translation engine first, `--es lang tr|ar|en --es text '…'` translates as if typed, `--es wav <path>`
-     * feeds a 16 kHz mono WAV as if it came from the microphone, `--ef denoise 0..1` sets the noise filter mix.
+     * feeds a 16 kHz mono WAV as if it came from the microphone (`--es side owner|partner` as if that button was held), `--ef denoise 0..1` sets the noise filter mix.
      */
     private fun debugHook(i: Intent?) {
         if (!BuildConfig.DEBUG || i == null) return
@@ -113,7 +120,8 @@ class MainActivity : Activity(), Conversation.Ui {
             Log.i(TAG, "debug wav $path")
             val samples = withContext(Dispatchers.IO) { Wav.readPcm16(java.io.File(path).readBytes()) }
             Log.i(TAG, "queued ${samples.size} samples")
-            conversation.submitAudio(samples)
+            val side = when (i.getStringExtra("side")) { "owner" -> Side.OWNER; "partner" -> Side.PARTNER; else -> Side.ANY }
+            conversation.submitAudio(samples, side)
         }
     }
 
@@ -169,12 +177,16 @@ class MainActivity : Activity(), Conversation.Ui {
 
     // ---------- push to talk ----------
 
-    /** Records while the button is held; letting go (or sliding off it) sends the clip. */
-    private fun wireTalkButton() = talk.setOnTouchListener { v, e ->
+    /** Records while the button is held; letting go (or sliding off it) sends the clip as [side]'s speech. */
+    private fun wireTalkButton(b: Button, side: Side) = b.setOnTouchListener { v, e ->
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { if (canTalk()) { conversation.startTalking(); talkLook(true) } }
+            MotionEvent.ACTION_DOWN -> if (canTalk()) {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                conversation.startTalking(side); talkLook(b, true)
+            }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                conversation.stopTalking(); talkLook(false)
+                if (conversation.isTalking) v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                conversation.stopTalking(); talkLook(b, false)
                 if (e.actionMasked == MotionEvent.ACTION_UP) v.performClick()
             }
         }
@@ -190,10 +202,14 @@ class MainActivity : Activity(), Conversation.Ui {
         return true
     }
 
-    private fun talkLook(live: Boolean) {
-        talk.text = if (live) "🔴  Dinliyor… bırakınca çevrilir" else "🎤  Basılı tut, konuş"
-        talk.backgroundTintList = ColorStateList.valueOf(getColor(if (live) R.color.talk_live else R.color.talk_idle))
+    private fun talkLook(b: Button, live: Boolean) {
+        val idle = if (b === talkTr) R.color.talk_tr else R.color.talk_idle
+        b.backgroundTintList = ColorStateList.valueOf(getColor(if (live) R.color.talk_live else idle))
+        level.visibility = if (live) View.VISIBLE else View.INVISIBLE
+        if (!live) level.progress = 0
     }
+
+    override fun level(value: Float) { level.progress = (value * 100).toInt() }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -232,6 +248,7 @@ class MainActivity : Activity(), Conversation.Ui {
         findViewById<View>(R.id.arHalf).layoutDirection = if (lang.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         findViewById<TextView>(R.id.partnerLabel).text = if (ar) "العربية  ⇄ EN" else "ENGLISH  ⇄ عربي"
         findViewById<Button>(R.id.arReplay).text = if (ar) "🔊 إعادة" else "🔊 Repeat"
+        talkPartner.text = if (ar) "🎤 عربي" else "🎤 English"
         findViewById<Button>(R.id.arSend).text = if (ar) "ترجم" else "Translate"
         findViewById<EditText>(R.id.arInput).apply {
             hint = if (ar) "اكتب بالعربية…" else "Type in English…"
@@ -243,7 +260,7 @@ class MainActivity : Activity(), Conversation.Ui {
         (if (lang == Lang.TR) trLog else partnerLog).append(lang, text, kind)
 
     override fun onPause() {
-        conversation.stopTalking(); talkLook(false)
+        conversation.stopTalking(); talkLook(talkTr, false); talkLook(talkPartner, false)
         super.onPause()
     }
 

@@ -46,5 +46,13 @@ class ClipTest {
         assertTrue(t.done(holding = false, read = 900))
     }
 
+    @Test fun levelIsZeroForSilenceAndOneAtFullScale() {
+        assertEquals(0f, Clip.level(ShortArray(512), 512), 1e-6f)
+        assertEquals(1f, Clip.level(ShortArray(512) { Short.MAX_VALUE }, 512), 0.01f)
+        // -20 dBFS sits two thirds of the way up the meter.
+        val tenth = (32768 * 0.1).toInt().toShort()
+        assertEquals(2f / 3, Clip.level(ShortArray(512) { tenth }, 512), 0.01f)
+    }
+
     @Test fun maxLengthMatchesWhispersWindow() = assertEquals(28 * Clip.SAMPLE_RATE, Clip.MAX_SAMPLES)
 }

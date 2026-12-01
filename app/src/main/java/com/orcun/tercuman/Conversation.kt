@@ -29,12 +29,14 @@ class Conversation(
         fun status(text: String)
         fun show(lang: Lang, text: String, kind: Kind)
         fun partnerChanged(lang: Lang)
+        /** Mic loudness 0..1 while a talk button is held. */
+        fun level(value: Float) {}
     }
 
     enum class Kind { HEARD, TYPED, TRANSLATED }
 
     private sealed interface Job
-    private class Audio(val samples: FloatArray) : Job
+    private class Audio(val samples: FloatArray, val side: Side = Side.ANY) : Job
     private class Typed(val text: String, val lang: Lang) : Job
 
     private val jobs = Channel<Job>(capacity = 8)
@@ -42,7 +44,11 @@ class Conversation(
     private val asrThread = asrExecutor.asCoroutineDispatcher()
     private var asr: Asr? = null
     private var clean: CleanAudio? = null
-    private val ptt = PushToTalk { samples -> jobs.trySend(Audio(samples)) }
+    @Volatile private var side = Side.ANY
+    private val ptt = PushToTalk(
+        onClip = { samples -> jobs.trySend(Audio(samples, side)) },
+        onLevel = { v -> scope.launch { ui.level(v) } },
+    )
     private val lastTranslation = HashMap<Lang, String>()
 
     /** null = detect the language automatically. */
@@ -63,9 +69,9 @@ class Conversation(
     fun submitText(text: String, lang: Lang) { jobs.trySend(Typed(text, lang)) }
 
     /** Queues audio as if it came from the microphone (debug hook). */
-    suspend fun submitAudio(samples: FloatArray) {
+    suspend fun submitAudio(samples: FloatArray, side: Side = Side.ANY) {
         ensureAsr()
-        jobs.send(Audio(samples))
+        jobs.send(Audio(samples, side))
     }
 
     private suspend fun ensureAsr(): Asr {
@@ -85,8 +91,9 @@ class Conversation(
         scope.launch { runCatching { ensureAsr() }.onFailure { Log.e(TAG, "asr preload failed", it) } }
     }
 
-    /** Talk button pressed: any speech stops and the microphone opens. */
-    fun startTalking() {
+    /** A talk button pressed: any speech stops and the microphone opens. [s] says whose button it was. */
+    fun startTalking(s: Side) {
+        side = s
         voice.stop()
         ptt.press()
         ui.status(talkingText())
@@ -95,9 +102,10 @@ class Conversation(
     /** Talk button released: the clip (plus a short tail) goes to recognition. */
     fun stopTalking() = ptt.release()
 
-    private fun talkingText() = when (val f = forced) {
-        null -> "🔴 Dinliyor… Bırakınca çevrilir."
-        else -> "🔴 Dinliyor (sadece ${f.trName})… Bırakınca çevrilir."
+    private fun talkingText() = when (val f = LangRouting.forcedFor(side, forced)) {
+        null -> if (side == Side.PARTNER) "🔴 Dinliyor (Arapça / İngilizce)… Bırakınca çevrilir."
+            else "🔴 Dinliyor… Bırakınca çevrilir."
+        else -> "🔴 Dinliyor (${f.trName})… Bırakınca çevrilir."
     }
 
     private fun idleText() = if (isTalking) talkingText() else READY_TEXT
@@ -129,7 +137,8 @@ class Conversation(
                         Log.i(TAG, "clip ${job.samples.size * 1000L / Clip.SAMPLE_RATE} ms, filter ${c.filterMs} ms " +
                             "mix ${cleaner.mix}, speech ${c.hasSpeech}")
                         dump(job.samples, c.samples)
-                        if (c.hasSpeech) engine.transcribe(c.samples, forced, p) else null
+                        val f = LangRouting.forcedFor(job.side, forced)
+                        if (c.hasSpeech) engine.transcribe(c.samples, f, p, job.side == Side.PARTNER) else null
                     }
                 } catch (e: Throwable) {
                     ui.status("Tanıma hatası: ${e.message}"); return
@@ -187,7 +196,7 @@ class Conversation(
     }
 
     companion object {
-        const val READY_TEXT = "Hazır. Konuşmak için alttaki tuşa basılı tutun."
+        const val READY_TEXT = "Hazır. Konuşan kişinin tuşuna basılı tutun, bitince bırakın."
         const val HOLD_TEXT = "Tuşa basılı tutarken konuşun, bitince bırakın."
         private const val DUMP_KEEP = 30
         private const val TAG = "Tercuman"

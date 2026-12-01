@@ -193,15 +193,44 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Push to talk: held while speaking, at the bottom under the owner's thumb. -->
-    <Button
-        android:id="@+id/talk"
+    <!-- Push to talk: one button per speaker, held while speaking, at the bottom under the owner's thumbs. -->
+    <ProgressBar
+        android:id="@+id/level"
+        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="96dp"
-        android:layout_margin="8dp"
-        android:backgroundTint="@color/talk_idle"
-        android:text="🎤  Basılı tut, konuş"
-        android:textColor="#FFFFFF"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:layout_height="6dp"
+        android:layout_marginHorizontal="8dp"
+        android:max="100"
+        android:progressTint="@color/talk_live"
+        android:visibility="invisible" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="4dp"
+        android:paddingBottom="4dp">
+        <Button
+            android:id="@+id/talkTr"
+            android:layout_width="0dp"
+            android:layout_height="96dp"
+            android:layout_weight="1"
+            android:layout_margin="4dp"
+            android:backgroundTint="@color/talk_tr"
+            android:text="🎤 Türkçe"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+        <Button
+            android:id="@+id/talkPartner"
+            android:layout_width="0dp"
+            android:layout_height="96dp"
+            android:layout_weight="1"
+            android:layout_margin="4dp"
+            android:backgroundTint="@color/talk_idle"
+            android:text="🎤 عربي"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

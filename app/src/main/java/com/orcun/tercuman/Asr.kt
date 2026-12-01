@@ -71,8 +71,11 @@ class Asr(private val models: ModelStore) {
         return run(whisper, samples)
     }
 
-    /** [forced] null means detect TR, AR or EN automatically; [partner] breaks ties for Latin text. */
-    fun transcribe(samples: FloatArray, forced: Lang?, partner: Lang): Heard {
+    /**
+     * [forced] null means detect the language; [partner] breaks ties for Latin text. [partnerOnly] (the partner's
+     * talk button) limits detection to AR and EN.
+     */
+    fun transcribe(samples: FloatArray, forced: Lang?, partner: Lang, partnerOnly: Boolean = false): Heard {
         val t0 = System.currentTimeMillis()
         val lang: Lang
         var text: String
@@ -81,7 +84,7 @@ class Asr(private val models: ModelStore) {
             text = if (forced == Lang.AR) "" else runWhisper(samples, forced.code).first
         } else {
             val (t, rawLang) = runWhisper(samples, "")
-            val (l, redo) = LangRouting.route(rawLang, t, partner)
+            val (l, redo) = if (partnerOnly) LangRouting.routePartner(rawLang, t, partner) else LangRouting.route(rawLang, t, partner)
             lang = l
             text = if (redo && l != Lang.AR) runWhisper(samples, l.code).first else t
         }
