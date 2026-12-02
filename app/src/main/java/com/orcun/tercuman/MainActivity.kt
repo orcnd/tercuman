@@ -406,7 +406,7 @@ class MainActivity : Activity(), Conversation.Ui {
     /** ⋯: share or clear the conversation, set the dirham rate, run the offline self-test. */
     private fun moreMenu() {
         AlertDialog.Builder(this)
-            .setItems(arrayOf("🚕 Adres kartları", "✎ Son duyulanı düzelt", "📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🔠 Yazı boyutu", "🌞 Güneş modu (yüksek kontrast)", "❓ Nasıl kullanılır", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
+            .setItems(arrayOf("🚕 Adres kartları", "✎ Son duyulanı düzelt", "📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🔠 Yazı boyutu", "🌞 Güneş modu (yüksek kontrast)", "❓ Nasıl kullanılır", "ℹ Hakkında ve lisanslar", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
                 when (i - 2) {
                     -2 -> placesMenu()
                     -1 -> correctLastHeard()
@@ -425,6 +425,8 @@ class MainActivity : Activity(), Conversation.Ui {
                         status(if (high) "Güneş modu açık." else "Güneş modu kapalı.")
                     }
                     5 -> showGuide()
+                    6 -> AlertDialog.Builder(this).setTitle("ℹ Hakkında").setMessage(About.text(BuildConfig.VERSION_NAME))
+                        .setPositiveButton("Tamam", null).show()
                     else -> runSelfTest()
                 }
             }

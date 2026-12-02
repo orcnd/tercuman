@@ -119,6 +119,10 @@
   at once (`Translated.cached`); failures are not cached and `prefer` bypasses old entries. Release APK builds
   (55.5 MB, debug-key signed for sideloading). 86 tests.
 
+- **Round 16 `round-16-about-licences`:** "ℹ Hakkında ve lisanslar" in ⋯: version, the privacy promise (nothing
+  leaves the phone during a conversation, history stays local) and every model with its role and licence, marked
+  when not free; a unit test keeps it in step with the README licence table. versionName 0.1 -> 0.2-dev. 88 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

@@ -123,7 +123,7 @@
                 android:text="📖" />
             <Button
                 android:id="@+id/more"
-                android:contentDescription="Diğer: adres kartları, düzelt, paylaş, temizle, kur, yazı boyutu, güneş modu, yardım, kendini sına"
+                android:contentDescription="Diğer: adres kartları, düzelt, paylaş, temizle, kur, yazı boyutu, güneş modu, yardım, hakkında, kendini sına"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
