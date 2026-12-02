@@ -69,6 +69,9 @@ class Conversation(
     /** Lira per dirham for the price line, or null until the owner sets it (💱). */
     var aedToTry: Double? = null
 
+    /** When the rate was typed (ms), for the "rate is old" reminder; 0 = unknown. */
+    var rateSavedAt = 0L
+
     /** Fixed noise filter mix 0..1 for tests (debug builds only), or null = adaptive per clip. */
     var denoiseMix: Float? = null
         set(value) { field = value; clean?.mix = value }
@@ -155,7 +158,7 @@ class Conversation(
                 val asrMs = System.currentTimeMillis() - t1
                 val to = if (heard.lang == Lang.TR) Lang.AR else Lang.TR
                 val t2 = System.currentTimeMillis()
-                val tr = translation.translate(heard.text, heard.lang, to)
+                val tr = translation.translate(heard.text, heard.lang, to, useCache = false)
                 SelfTest.Result(c, heard.text, heard.lang, tr.text, voiceMs, asrMs, System.currentTimeMillis() - t2)
             }.getOrElse {
                 if (it is kotlinx.coroutines.CancellationException) throw it
@@ -244,11 +247,12 @@ class Conversation(
         }
         // tools/phone_test.sh and tools/eval/run_eval.sh parse the "translated" line: keep its format.
         Log.i(TAG, "translated ${from}->${to}: ${out.text}")
-        Log.i(TAG, "translation engine=${out.engine} ms=${out.millis} fallback=${out.fellBack}")
+        Log.i(TAG, "translation engine=${out.engine} ms=${out.millis} fallback=${out.fellBack} cached=${out.cached}")
         ui.show(to, out.text, Kind.TRANSLATED)
         Numbers.priceLine((Numbers.prices(text) + Numbers.prices(out.text)).distinct(), aedToTry)?.let {
             Log.i(TAG, "price $it")
-            ui.show(Lang.TR, it, Kind.PRICE)
+            val note = if (aedToTry != null) Numbers.rateNote(rateSavedAt, System.currentTimeMillis()) else null
+            ui.show(Lang.TR, if (note != null) "$it\n$note" else it, Kind.PRICE)
         }
         lastTranslation[to] = out.text
         val timing = Timing.line(asrMs, out.millis, System.currentTimeMillis() - started)

@@ -123,6 +123,11 @@
   leaves the phone during a conversation, history stays local) and every model with its role and licence, marked
   when not free; a unit test keeps it in step with the README licence table. versionName 0.1 -> 0.2-dev. 88 tests.
 
+- **Round 17 `round-17-review-rate-age`:** review fixes for rounds 14-16: the self-test always asks the engines
+  (`useCache = false`), so a second run cannot pass on a cached answer; fallback answers are not cached; the
+  engine log line says `cached=`. The 💰 line reminds when the dirham rate is 3 or more days old (rate date saved
+  with it). 91 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

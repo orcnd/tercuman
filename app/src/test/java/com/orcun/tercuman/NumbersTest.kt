@@ -91,6 +91,13 @@ class NumbersTest {
         assertEquals(0.25, Numbers.amount(",250")!!, 1e-9)
     }
 
+    @Test fun oldRateGetsAReminder() {
+        val day = 86_400_000L
+        assertEquals(null, Numbers.rateNote(0, 10 * day))
+        assertEquals(null, Numbers.rateNote(day, 3 * day))
+        assertEquals("Kur 4 gün önce girildi, güncel olmayabilir (⋯ → Dirhem kuru).", Numbers.rateNote(day, 5 * day))
+    }
+
     @Test fun samePriceMentionedTwiceIsListedOnce() =
         assertEquals(listOf(Price(40.0, AED)), Numbers.prices("40 dirhem, evet 40 dirhem"))
 

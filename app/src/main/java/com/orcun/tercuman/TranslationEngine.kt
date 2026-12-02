@@ -52,11 +52,14 @@ class TranslationChain(
 
     suspend fun download() = engines.forEach { it.download() }
 
-    suspend fun translate(text: String, from: Lang, to: Lang): Translated {
+    /** [useCache] false always asks the engines (self-test, eval), so a broken engine cannot hide behind the cache. */
+    suspend fun translate(text: String, from: Lang, to: Lang, useCache: Boolean = true): Translated {
+        if (!useCache) return translateFresh(text, from, to)
         val key = "${engines.first().name}|${from.code}>${to.code}|${text.trim()}"
         synchronized(cache) { cache[key] }?.let { return it.copy(millis = 0, cached = true) }
         val fresh = translateFresh(text, from, to)
-        synchronized(cache) { cache[key] = fresh }
+        // A fallback answer is not kept: next time the first engine gets its chance again.
+        if (!fresh.fellBack) synchronized(cache) { cache[key] = fresh }
         return fresh
     }
 

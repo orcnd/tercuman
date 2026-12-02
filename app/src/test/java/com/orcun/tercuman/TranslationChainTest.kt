@@ -47,6 +47,23 @@ class TranslationChainTest {
         assertEquals("out-b", chain.translate("x", Lang.TR, Lang.AR).text)
     }
 
+    @Test fun selfTestAndEvalCanSkipTheCache() = runBlocking {
+        val a = Fake("a")
+        val chain = TranslationChain(listOf(a))
+        chain.translate("x", Lang.TR, Lang.AR)
+        val fresh = chain.translate("x", Lang.TR, Lang.AR, useCache = false)
+        assertFalse(fresh.cached)
+        assertEquals(2, a.calls)
+    }
+
+    @Test fun fallbackAnswersAreNotCached() = runBlocking {
+        val slow = Fake("slow", delayMs = 500); val b = Fake("b")
+        val chain = TranslationChain(listOf(slow, b), timeoutMs = 50)
+        assertTrue(chain.translate("x", Lang.TR, Lang.AR).fellBack)
+        chain.translate("x", Lang.TR, Lang.AR)
+        assertEquals(2, slow.calls) // the first engine was asked again
+    }
+
     @Test fun failuresAreNotCached() = runBlocking {
         val bad = Fake("bad", fail = true)
         val chain = TranslationChain(listOf(bad))

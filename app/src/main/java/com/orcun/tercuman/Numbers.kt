@@ -184,6 +184,13 @@ object Numbers {
         return "%,.2f".format(Locale.forLanguageTag("tr-TR"), x).trimEnd('0').trimEnd(',')
     }
 
+    /** A reminder when the lira rate was typed more than [days] days ago (rates move), else null. */
+    fun rateNote(savedAtMs: Long, nowMs: Long, days: Int = 3): String? {
+        if (savedAtMs <= 0) return null
+        val age = ((nowMs - savedAtMs) / 86_400_000L).toInt()
+        return if (age >= days) "Kur $age gün önce girildi, güncel olmayabilir (⋯ → Dirhem kuru)." else null
+    }
+
     /** One line for the Turkish half, or null when there is no price. [aedToTry] null = rate not set. */
     fun priceLine(prices: List<Price>, aedToTry: Double?): String? {
         if (prices.isEmpty()) return null

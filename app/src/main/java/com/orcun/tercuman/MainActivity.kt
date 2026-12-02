@@ -108,6 +108,7 @@ class MainActivity : Activity(), Conversation.Ui {
             half.rotation = if (half.rotation == 0f) 180f else 0f
         }
         conversation.aedToTry = prefs().getFloat("aedToTry", 0f).takeIf { it > 0f }?.toDouble()
+        conversation.rateSavedAt = prefs().getLong("aedToTryAt", 0L)
         findViewById<Button>(R.id.trBig).setOnClickListener { showBig(trLog) }
         findViewById<Button>(R.id.arBig).setOnClickListener { showBig(partnerLog) }
         findViewById<Button>(R.id.phrases).setOnClickListener { pickCategory() }
@@ -337,7 +338,9 @@ class MainActivity : Activity(), Conversation.Ui {
             .setPositiveButton("Kaydet") { _, _ ->
                 val v = input.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
                 conversation.aedToTry = v
-                prefs().edit().putFloat("aedToTry", v?.toFloat() ?: 0f).apply()
+                val now = System.currentTimeMillis()
+                conversation.rateSavedAt = now
+                prefs().edit().putFloat("aedToTry", v?.toFloat() ?: 0f).putLong("aedToTryAt", now).apply()
                 status(if (v == null) "Kur silindi." else "Kur: 1 AED = ${Numbers.format(v)} TL")
             }
             .setNegativeButton("Vazgeç", null)
