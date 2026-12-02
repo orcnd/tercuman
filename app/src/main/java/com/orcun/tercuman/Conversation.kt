@@ -228,7 +228,7 @@ class Conversation(
                 Log.i(TAG, "heard ${heard.lang} in ${heard.millis} ms: ${heard.text}")
                 asrMs = heard.millis
                 if (LangRouting.isJunk(heard.text)) { ui.status(idleText()); return }
-                val fixed = Glossary.fix(heard.text, heard.lang)
+                val fixed = Glossary.fix(Repeats.clean(heard.text), heard.lang)
                 if (fixed != heard.text) Log.i(TAG, "glossary: ${heard.text} -> $fixed")
                 fixed to heard.lang
             }

@@ -90,6 +90,12 @@
   control has a Turkish TalkBack description. Android lint: 0 errors, 51 warnings (styling, hardcoded strings;
   backup is already off, so history never goes to a cloud backup). 72 tests.
 
+- **Round 11 `round-11-correct-and-repeats`:** "✎ Son duyulanı düzelt" (first item in ⋯) opens the newest
+  recognised sentence for editing and translates the corrected text, for when Whisper gets a word wrong. Whisper
+  loops ("Teşekkürler. Teşekkürler. Teşekkürler.", a phrase three or more times in a row) are cut to one copy
+  before translation (`Repeats`), a guard for the higher token limit of round 2; no eval or phrasebook sentence
+  changes. 76 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

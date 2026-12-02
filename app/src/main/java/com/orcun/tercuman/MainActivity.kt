@@ -365,8 +365,9 @@ class MainActivity : Activity(), Conversation.Ui {
     /** ⋯: share or clear the conversation, set the dirham rate, run the offline self-test. */
     private fun moreMenu() {
         AlertDialog.Builder(this)
-            .setItems(arrayOf("📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🔠 Yazı boyutu", "❓ Nasıl kullanılır", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
-                when (i) {
+            .setItems(arrayOf("✎ Son duyulanı düzelt", "📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🔠 Yazı boyutu", "❓ Nasıl kullanılır", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
+                when (i - 1) {
+                    -1 -> correctLastHeard()
                     0 -> {
                         val text = History.render(history.load())
                         if (text.isBlank()) status("Paylaşılacak konuşma yok.")
@@ -400,6 +401,25 @@ class MainActivity : Activity(), Conversation.Ui {
                 prefs().edit().putFloat("textScale", s).apply()
                 d.dismiss()
             }
+            .show()
+    }
+
+    /** Edit the newest recognised sentence (either half, newest first) and translate it again as typed text. */
+    private fun correctLastHeard() {
+        val (lang, text) = listOfNotNull(trLog.lastHeard, partnerLog.lastHeard).let { both ->
+            // Prefer the half that spoke last: its entry is the newer one in the saved history.
+            val newest = history.load().lastOrNull { it.kind == Conversation.Kind.HEARD }
+            both.firstOrNull { newest != null && it.first == newest.lang && it.second == newest.text } ?: both.firstOrNull()
+        } ?: run { status("Düzeltilecek bir konuşma yok."); return }
+        val input = EditText(this).apply {
+            setText(text); setSelection(text.length)
+            textDirection = if (lang.rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+        }
+        AlertDialog.Builder(this).setTitle("✎ Düzelt (${lang.trName})").setView(input)
+            .setPositiveButton("Tekrar çevir") { _, _ ->
+                input.text.toString().trim().takeIf { it.isNotEmpty() }?.let { conversation.submitText(it, lang) }
+            }
+            .setNegativeButton("Vazgeç", null)
             .show()
     }
 

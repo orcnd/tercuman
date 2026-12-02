@@ -24,8 +24,13 @@ class Transcript(private val view: TextView, private val scroll: ScrollView, pri
     var lastTranslation: Pair<Lang, String>? = null
         private set
 
+    /** The newest recognised sentence on this half, for "✎ Düzelt". */
+    var lastHeard: Pair<Lang, String>? = null
+        private set
+
     fun append(lang: Lang, text: String, kind: Conversation.Kind) {
         if (kind == Conversation.Kind.TRANSLATED) lastTranslation = lang to text
+        if (kind == Conversation.Kind.HEARD) lastHeard = lang to text
         val sb = SpannableStringBuilder(view.text)
         if (sb.isNotEmpty()) sb.append("\n\n")
         // An invisible direction mark makes Arabic lines run right-to-left and English left-to-right in one view.
@@ -44,7 +49,7 @@ class Transcript(private val view: TextView, private val scroll: ScrollView, pri
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
     }
 
-    fun clear() { view.text = ""; lastTranslation = null }
+    fun clear() { view.text = ""; lastTranslation = null; lastHeard = null }
 
     companion object {
         /** Label in the language of the half it appears on. */
