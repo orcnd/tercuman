@@ -393,8 +393,9 @@ class MainActivity : Activity(), Conversation.Ui {
     /** ⋯: share or clear the conversation, set the dirham rate, run the offline self-test. */
     private fun moreMenu() {
         AlertDialog.Builder(this)
-            .setItems(arrayOf("✎ Son duyulanı düzelt", "📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🔠 Yazı boyutu", "🌞 Güneş modu (yüksek kontrast)", "❓ Nasıl kullanılır", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
-                when (i - 1) {
+            .setItems(arrayOf("🚕 Adres kartları", "✎ Son duyulanı düzelt", "📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🔠 Yazı boyutu", "🌞 Güneş modu (yüksek kontrast)", "❓ Nasıl kullanılır", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
+                when (i - 2) {
+                    -2 -> placesMenu()
                     -1 -> correctLastHeard()
                     0 -> {
                         val text = History.render(history.load())
@@ -435,6 +436,35 @@ class MainActivity : Activity(), Conversation.Ui {
                 prefs().edit().putFloat("textScale", s).apply()
                 d.dismiss()
             }
+            .show()
+    }
+
+    private fun places() = Places.decode(prefs().getString("places", null))
+
+    /** 🚕: saved addresses; one tap shows the card full screen for the driver, "+ Yeni" adds one. */
+    private fun placesMenu() {
+        val list = places()
+        val rows = list.map { it.name } + "＋ Yeni adres ekle"
+        AlertDialog.Builder(this).setTitle("🚕 Adres kartları")
+            .setItems(rows.toTypedArray()) { _, i ->
+                if (i == list.size) addPlace() else BigView.show(this, Places.card(list[i]), Lang.AR)
+            }
+            .show()
+    }
+
+    private fun addPlace() {
+        val box = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(48, 16, 48, 0) }
+        val name = EditText(this).apply { hint = "Yer adı (örnek: otelin adı)" }
+        val address = EditText(this).apply { hint = "Adres (İngilizce ya da Arapça, kartvizitten)" }
+        box.addView(name); box.addView(address)
+        AlertDialog.Builder(this).setTitle("Yeni adres").setView(box)
+            .setPositiveButton("Kaydet") { _, _ ->
+                val n = name.text.toString().trim()
+                if (n.isEmpty()) return@setPositiveButton
+                prefs().edit().putString("places", Places.encode(Places.upsert(places(), Places.Place(n, address.text.toString().trim())))).apply()
+                status("Kaydedildi: $n")
+            }
+            .setNegativeButton("Vazgeç", null)
             .show()
     }
 

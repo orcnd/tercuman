@@ -14,13 +14,14 @@ import android.widget.TextView
  * showing to a driver or shop keeper at arm's length. Tap the text to close; ⇅ turns it for someone across a table.
  */
 object BigView {
-    fun show(activity: Activity, text: String, lang: Lang, onReplay: () -> Unit) {
+    fun show(activity: Activity, text: String, lang: Lang, onReplay: (() -> Unit)? = null) {
         val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val big = TextView(activity).apply {
             this.text = text
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            textDirection = if (lang.rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+            // First strong letter of each paragraph decides, so a card can mix Arabic and Latin lines.
+            textDirection = if (lang.rtl && !text.contains('\n')) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_FIRST_STRONG
             setAutoSizeTextTypeUniformWithConfiguration(12, 140, 2, android.util.TypedValue.COMPLEX_UNIT_SP)
             setPadding(48, 48, 48, 48)
             setOnClickListener { dialog.dismiss() }
@@ -28,7 +29,7 @@ object BigView {
         val bar = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(Button(activity).apply { this.text = "⇅"; setOnClickListener { big.rotation = if (big.rotation == 0f) 180f else 0f } })
-            addView(Button(activity).apply { this.text = if (lang == Lang.TR) "🔊 Tekrar" else if (lang.rtl) "🔊 إعادة" else "🔊 Repeat"; setOnClickListener { onReplay() } })
+            if (onReplay != null) addView(Button(activity).apply { this.text = if (lang == Lang.TR) "🔊 Tekrar" else if (lang.rtl) "🔊 إعادة" else "🔊 Repeat"; setOnClickListener { onReplay() } })
             addView(Button(activity).apply { this.text = "✕"; setOnClickListener { dialog.dismiss() } })
         }
         val root = LinearLayout(activity).apply {

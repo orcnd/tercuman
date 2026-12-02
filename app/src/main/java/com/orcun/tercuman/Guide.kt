@@ -11,7 +11,7 @@ object Guide {
         "3. Çeviri karşı tarafın yarısında yazılır ve sesli okunur. ⛶ ile tam ekran gösterin, 🔊 ile tekrar okutun.",
         "4. Telefon konuşurken tuşa basarsanız susar, sizi dinler.",
         "5. 📖 hazır cümleler. ⇅ masada karşılıklı otururken Türkçe yarıyı ters çevirir.",
-        "6. ⋯ menüsü: son duyulanı düzelt, konuşmayı paylaş veya temizle, dirhem kuru, yazı boyutu, güneş modu, kendini sına.",
+        "6. ⋯ menüsü: taksi için adres kartı, son duyulanı düzelt, konuşmayı paylaş veya temizle, dirhem kuru, yazı boyutu, güneş modu, kendini sına.",
     )
 
     val text get() = steps.joinToString("\n\n")

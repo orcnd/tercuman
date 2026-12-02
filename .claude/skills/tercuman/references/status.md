@@ -103,6 +103,10 @@
   timing line says "toplam" (until the translation is ready, synthesis not included); TalkBack reads the live
   language and voice settings; the price pad accepts "5." and ".5". 78 tests.
 
+- **Round 13 `round-13-address-cards`:** "🚕 Adres kartları" (first item in ⋯): the owner saves places (name and
+  address, e.g. from the hotel's card); a tap shows a full screen card for the driver: "من فضلك خذني إلى: / Please
+  take me to:" and the place. Saved in preferences, offline, newest first, same name replaces. 81 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,
