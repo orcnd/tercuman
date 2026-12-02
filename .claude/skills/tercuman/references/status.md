@@ -113,6 +113,12 @@
   `docs/rounds/index.html`. 81 tests. Next: install round 14 on the phone, run the self-test in airplane mode,
   real conversations with both buttons, then the owner decides what goes to `main`.
 
+- **Round 15 `round-15-warm-cache`:** all four translation directions are run once in the background when the app
+  is ready (logged as `translation warm-up`), so the first real sentence does not pay ML Kit's model load. The
+  chain keeps the newest 200 answers by (first engine, direction, text): a repeated question or phrase is answered
+  at once (`Translated.cached`); failures are not cached and `prefer` bypasses old entries. Release APK builds
+  (55.5 MB, debug-key signed for sideloading). 86 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

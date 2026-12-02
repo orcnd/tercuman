@@ -26,6 +26,51 @@ class TranslationChainTest {
         }
     }
 
+    @Test fun aRepeatedQuestionComesFromTheCache() = runBlocking {
+        val a = Fake("a")
+        val chain = TranslationChain(listOf(a))
+        val first = chain.translate("Bu ne kadar?", Lang.TR, Lang.AR)
+        val again = chain.translate(" Bu ne kadar? ", Lang.TR, Lang.AR)
+        assertEquals(1, a.calls)
+        assertFalse(first.cached)
+        assertTrue(again.cached)
+        assertEquals(first.text, again.text)
+        chain.translate("Bu ne kadar?", Lang.TR, Lang.EN) // another direction is another question
+        assertEquals(2, a.calls)
+    }
+
+    @Test fun preferringAnotherEngineSkipsTheOldCache() = runBlocking {
+        val a = Fake("a"); val b = Fake("b")
+        val chain = TranslationChain(listOf(a, b))
+        chain.translate("x", Lang.TR, Lang.AR)
+        chain.prefer("b")
+        assertEquals("out-b", chain.translate("x", Lang.TR, Lang.AR).text)
+    }
+
+    @Test fun failuresAreNotCached() = runBlocking {
+        val bad = Fake("bad", fail = true)
+        val chain = TranslationChain(listOf(bad))
+        repeat(2) { runCatching { chain.translate("x", Lang.TR, Lang.AR) } }
+        assertEquals(2, bad.calls)
+    }
+
+    @Test fun cacheKeepsOnlyTheNewestEntries() = runBlocking {
+        val a = Fake("a")
+        val chain = TranslationChain(listOf(a), cacheSize = 2)
+        for (t in listOf("1", "2", "3", "1")) chain.translate(t, Lang.TR, Lang.AR)
+        assertEquals(4, a.calls) // "1" was pushed out by "3"
+    }
+
+    @Test fun warmUpTouchesEveryDirectionAndCachesNothing() = runBlocking {
+        val a = Fake("a")
+        val chain = TranslationChain(listOf(a))
+        val report = chain.warmUp(listOf(Lang.TR to Lang.AR, Lang.AR to Lang.TR))
+        assertEquals(2, report.size)
+        assertEquals(2, a.calls)
+        chain.translate("Merhaba", Lang.TR, Lang.AR)
+        assertEquals(3, a.calls)
+    }
+
     @Test fun firstEngineWins() = runBlocking {
         val a = Fake("a"); val b = Fake("b")
         val r = TranslationChain(listOf(a, b)).translate("x", Lang.TR, Lang.EN)

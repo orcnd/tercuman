@@ -14,7 +14,7 @@ interface TranslationEngine {
     fun close() {}
 }
 
-data class Translated(val text: String, val engine: String, val millis: Long, val fellBack: Boolean)
+data class Translated(val text: String, val engine: String, val millis: Long, val fellBack: Boolean, val cached: Boolean = false)
 
 /**
  * Tries engines in order and returns the first non-blank answer. Every engine but the last gets [timeoutMs], so a
@@ -25,7 +25,15 @@ class TranslationChain(
     private val timeoutMs: Long = 3_000,
     private val lastTimeoutMs: Long = 15_000,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val cacheSize: Int = 200,
 ) {
+    /**
+     * Recent answers by (first engine, direction, text): the same question ("Bu ne kadar?", a phrase, a correction
+     * sent again) comes back at once. Only real answers are kept; keyed by the first engine so [prefer] takes effect.
+     */
+    private val cache = object : LinkedHashMap<String, Translated>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Translated>) = size > cacheSize
+    }
     init { require(engines.isNotEmpty()) { "at least one translation engine" } }
 
     var engines: List<TranslationEngine> = engines
@@ -45,6 +53,24 @@ class TranslationChain(
     suspend fun download() = engines.forEach { it.download() }
 
     suspend fun translate(text: String, from: Lang, to: Lang): Translated {
+        val key = "${engines.first().name}|${from.code}>${to.code}|${text.trim()}"
+        synchronized(cache) { cache[key] }?.let { return it.copy(millis = 0, cached = true) }
+        val fresh = translateFresh(text, from, to)
+        synchronized(cache) { cache[key] = fresh }
+        return fresh
+    }
+
+    /**
+     * Runs one short sentence through every direction so the engines load their models now, not during the first
+     * real sentence (ML Kit takes about a second the first time). Errors are ignored and nothing is cached.
+     */
+    suspend fun warmUp(directions: List<Pair<Lang, Lang>>): List<String> = directions.map { (from, to) ->
+        val t0 = clock()
+        runCatching { translateFresh(if (from == Lang.TR) "Merhaba" else if (from == Lang.AR) "مرحبا" else "Hello", from, to) }
+        "${from.code}->${to.code} ${clock() - t0} ms"
+    }
+
+    private suspend fun translateFresh(text: String, from: Lang, to: Lang): Translated {
         var lastError: Throwable? = null
         engines.forEachIndexed { i, engine ->
             val limit = if (i == engines.lastIndex) lastTimeoutMs else timeoutMs

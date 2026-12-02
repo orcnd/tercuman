@@ -175,12 +175,25 @@ class MainActivity : Activity(), Conversation.Ui {
             if (setupFlow.running) return@launch
             if (m.isEmpty) {
                 setup.visibility = View.GONE
+                warmTranslation()
                 if (!conversation.isTalking) status(Conversation.READY_TEXT + (volumeWarning()?.let { "\n$it" } ?: ""))
                 conversation.preload()
             } else {
                 setup.visibility = View.VISIBLE
                 status("Eksik: " + m.describe().joinToString(", "))
             }
+        }
+    }
+
+    private var translationWarm = false
+
+    /** Once per start: load every translation direction now so the first real sentence is not the slow one. */
+    private fun warmTranslation() {
+        if (translationWarm) return
+        translationWarm = true
+        scope.launch {
+            val dirs = listOf(Lang.TR to Lang.AR, Lang.AR to Lang.TR, Lang.TR to Lang.EN, Lang.EN to Lang.TR)
+            Log.i(TAG, "translation warm-up " + conversation.translation.warmUp(dirs).joinToString(", "))
         }
     }
 
