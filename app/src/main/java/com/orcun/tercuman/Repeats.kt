@@ -30,7 +30,9 @@ object Repeats {
                 while (i + 3 * n <= w.size) {
                     var reps = 1
                     while (i + (reps + 1) * n <= w.size && (0 until n).all { k -> norm(w[i + k]) == norm(w[i + reps * n + k]) }) reps++
-                    val numeric = (0 until n).any { k -> Numbers.isNumberWord(norm(w[i + k])) }
+                    // A single number word ("sıfır sıfır sıfır sıfır sıfır") or a phrase made only of numbers is
+                    // a number, not a loop; "bir şey bir şey bir şey bir şey" is still a loop.
+                    val numeric = (0 until n).all { k -> Numbers.isNumberWord(norm(w[i + k])) }
                     if (reps >= (if (n == 1) 5 else 4) && !numeric) {
                         // The kept copy takes the last copy's punctuation, so the sentence still ends.
                         w[i + n - 1] = w[i + reps * n - 1]

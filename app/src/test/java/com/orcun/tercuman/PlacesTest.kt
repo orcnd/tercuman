@@ -27,5 +27,7 @@ class PlacesTest {
         val other = Place("Dubai Mall", "")
         val list = Places.upsert(listOf(other, hotel), Place("rove downtown hotel", "new address"))
         assertEquals(listOf(Place("rove downtown hotel", "new address"), other), list)
+        val again = Places.upsert(list, Place("rove downtown\nhotel ", "x"))
+        assertEquals(2, again.size)
     }
 }

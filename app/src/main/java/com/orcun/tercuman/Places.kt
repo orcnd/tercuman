@@ -29,6 +29,8 @@ object Places {
     }.trim()
 
     /** Adds or replaces (same name, ignoring case) and keeps the newest first. */
-    fun upsert(places: List<Place>, p: Place): List<Place> =
-        listOf(p) + places.filterNot { it.name.equals(p.name, ignoreCase = true) }
+    fun upsert(places: List<Place>, p: Place): List<Place> {
+        val c = Place(clean(p.name), clean(p.address))
+        return listOf(c) + places.filterNot { clean(it.name).equals(c.name, ignoreCase = true) }
+    }
 }

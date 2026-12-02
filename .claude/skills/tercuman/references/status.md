@@ -107,6 +107,12 @@
   address, e.g. from the hotel's card); a tap shows a full screen card for the driver: "من فضلك خذني إلى: / Please
   take me to:" and the place. Saved in preferences, offline, newest first, same name replaces. 81 tests.
 
+- **Round 14 `round-14-polish`:** last review (rounds 12-13) found no real bug; its three notes are fixed: loop
+  cleanup treats a phrase as a number only when every word is one ("bir şey bir şey ..." is cut again), the price
+  pad reads ".500" as 0.5, saved places are compared after cleaning. The comparison page of all rounds is in
+  `docs/rounds/index.html`. 81 tests. Next: install round 14 on the phone, run the self-test in airplane mode,
+  real conversations with both buttons, then the owner decides what goes to `main`.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

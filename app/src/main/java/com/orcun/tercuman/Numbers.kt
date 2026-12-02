@@ -87,8 +87,9 @@ object Numbers {
 
     /** A typed amount like "1,500", "1.250", "12,50", "5." or ".5" (thousands groups of three), or null. */
     fun amount(typed: String): Double? {
-        var t = westernDigits(typed.trim()).trimEnd('.', ',')
-        if (t.startsWith('.') || t.startsWith(',')) t = "0$t"
+        val t = westernDigits(typed.trim()).trimEnd('.', ',')
+        // ".500" is half, not five hundred: a leading separator always starts decimals.
+        if (t.startsWith('.') || t.startsWith(',')) return t.substring(1).takeIf { it.isNotEmpty() && it.all(Char::isDigit) }?.let { "0.$it".toDouble() }
         if (!Regex("\\d+(?:[.,]\\d+)*").matches(t)) return null
         return digitsValue(t)
     }

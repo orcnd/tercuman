@@ -14,6 +14,7 @@ class RepeatsTest {
         assertEquals("I will go to the", Repeats.clean("I will go to the go to the go to the go to the"))
         assertEquals("evet evet", Repeats.clean("evet evet")) // twice is normal speech
         assertEquals("çok", Repeats.clean("çok çok çok çok çok çok"))
+        assertEquals("bir şey", Repeats.clean("bir şey bir şey bir şey bir şey"))
         assertEquals("Go to the hotel.", Repeats.clean("Go to the hotel, go to the hotel, go to the hotel, go to the hotel."))
     }
 
