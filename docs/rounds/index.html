@@ -27,7 +27,7 @@ p{margin:0 0 12px;max-width:70ch}
 .stat span{font-size:14px;color:var(--mute)}
 .stat .up{color:var(--ar)}
 .ribbon{margin-top:clamp(20px,3vw,32px);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
-.rib{display:grid;grid-template-columns:minmax(150px,260px) repeat(17,minmax(16px,1fr));gap:3px;align-items:center;min-width:560px}
+.rib{display:grid;grid-template-columns:minmax(150px,260px) repeat(18,minmax(15px,1fr));gap:3px;align-items:center;min-width:560px}
 .rib .h{font-size:13px;color:var(--mute);text-align:center}
 .rib .h.fixr{color:var(--fix);font-weight:700}
 .rib .l{font-size:14px;padding-right:8px;line-height:1.25}
@@ -71,20 +71,20 @@ footer{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
   <div class="top">
     <div>
       <h1>Tercüman sürümleri</h1>
-      <p class="lead">Bas-konuş sürümünden başlayarak 2 Aralık gecesi 00:40 ile 05:40 arasında 16 tur. Her tur ayrı bir branch, bir öncekinin üstüne kurulu ve tek başına kurulabilir bir APK.</p>
+      <p class="lead">Bas-konuş sürümünden başlayarak 2 Aralık gecesi 00:40 ile 05:40 arasında 17 tur. Her tur ayrı bir branch, bir öncekinin üstüne kurulu ve tek başına kurulabilir bir APK.</p>
       <div class="warn"><b>Telefonda denenmedi.</b> Telefon bu sürede bağlı değildi. Her tur birim testleri, APK derlemesi ve Mac'te gerçek modellerle yapılan ölçümlerle kontrol edildi. Turlar sadece bilgisayarda, GitHub'a gönderilmedi.</div>
     </div>
     <div class="stats">
-      <div class="stat"><b>16 tur</b><span>16 branch, hepsi derleniyor</span></div>
-      <div class="stat"><b class="up">28 → 88</b><span>birim testi, hepsi geçiyor</span></div>
-      <div class="stat"><b>1.241 → 2.395</b><span>satır Kotlin, 16 → 29 dosya</span></div>
-      <div class="stat"><b>26</b><span>5 kod incelemesinde bulunup düzeltilen hata ve not</span></div>
+      <div class="stat"><b>17 tur</b><span>17 branch, hepsi derleniyor</span></div>
+      <div class="stat"><b class="up">28 → 91</b><span>birim testi, hepsi geçiyor</span></div>
+      <div class="stat"><b>1.241 → 2.410</b><span>satır Kotlin, 16 → 29 dosya</span></div>
+      <div class="stat"><b>28</b><span>6 kod incelemesinde bulunup düzeltilen hata ve not</span></div>
     </div>
   </div>
 
   <div class="ribbon" aria-label="Özelliklerin hangi turda geldiği">
     <div class="rib" id="rib"></div>
-    <div class="legend"><span><i style="background:var(--tr)"></i>o turda geldi</span><span><i style="background:var(--ar)"></i>sonraki turlarda var</span><span style="color:var(--fix)"><b>T3, T6, T9, T12, T14</b> önceki turların kod incelemesi düzeltmelerini de içerir</span></div>
+    <div class="legend"><span><i style="background:var(--tr)"></i>o turda geldi</span><span><i style="background:var(--ar)"></i>sonraki turlarda var</span><span style="color:var(--fix)"><b>T3, T6, T9, T12, T14, T17</b> önceki turların kod incelemesi düzeltmelerini de içerir</span></div>
   </div>
 </div></section>
 
@@ -124,13 +124,13 @@ footer{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
 <section class="band"><div class="wrap pick">
   <div>
     <h2>Hangisini kurmalı</h2>
-    <p><b>Tur 16</b> (<code>round-16-about-licences</code>) hepsini içeriyor: önceki 15 turun özellikleri ve beş kod incelemesinin düzeltmeleri. Daha az değişiklikle başlamak istersen <b>Tur 3</b> Dubai için en çok işe yarayan çekirdeği verir: iki tuş, tam cümle, fiyatlar, büyük gösterim ve hazır cümleler.</p>
+    <p><b>Tur 17</b> (<code>round-17-review-rate-age</code>) hepsini içeriyor: önceki 16 turun özellikleri ve altı kod incelemesinin düzeltmeleri. Daha az değişiklikle başlamak istersen <b>Tur 3</b> Dubai için en çok işe yarayan çekirdeği verir: iki tuş, tam cümle, fiyatlar, büyük gösterim ve hazır cümleler.</p>
     <p>Tek bir sürüm olarak <code>main</code>'e almak senin onayına bağlı. Önce telefonda doğrulama gerekiyor.</p>
   </div>
   <div class="box">
     <h3>Sıradaki adımlar</h3>
     <ol>
-      <li>Telefonda Kablosuz hata ayıklama açılır, Tur 16 kurulur.</li>
+      <li>Telefonda Kablosuz hata ayıklama açılır, Tur 17 kurulur.</li>
       <li>⋯ → 🧪 Kendini sına, uçak modunda çalıştırılır.</li>
       <li>İki tuşla birkaç gerçek konuşma; kayıtlarla filtre ayarı kontrol edilir.</li>
       <li>Onaylanırsa branch'ler gönderilir, PR açılır.</li>
@@ -159,9 +159,10 @@ const R=[
  {n:13,b:"round-13-address-cards",c:"e61bf75",h:"04:09",name:"Taksi adres kartları",what:"🚕 Kayıtlı adres, şoföre Arapça ve İngilizce \"Lütfen beni buraya götürün\" ile tam ekran.",m:"Konuşmadan, tek dokunuş",t:81},
  {n:14,b:"round-14-polish",c:"a610b8a",h:"04:11",name:"Son inceleme rötuşları",what:"Tur 12-13 incelemesi gerçek hata bulmadı; üç notu düzeltildi: sayı ifadeleri, \".500\" girişi, kayıtlı yer adları.",m:"İncelemede gerçek hata: 0",t:81,fix:3},
  {n:15,b:"round-15-warm-cache",c:"508f739",h:"04:28",name:"Isınma ve önbellek",what:"Açılışta dört çeviri yönü arka planda yükleniyor, ilk cümle yavaş olmuyor. Son 200 çeviri saklanıyor, tekrar eden soru anında.",m:"Release APK derleniyor: 55,5 MB",t:86},
- {n:16,b:"round-16-about-licences",c:"dd67835",h:"04:44",name:"Hakkında ve lisanslar",what:"ℹ Sürüm, gizlilik sözü ve her modelin lisansı; özgür olmayanlar işaretli. README ile test bağlı. Sürüm 0.2-dev.",m:"F-Droid için lisans şeffaflığı",t:88}
+ {n:16,b:"round-16-about-licences",c:"dd67835",h:"04:44",name:"Hakkında ve lisanslar",what:"ℹ Sürüm, gizlilik sözü ve her modelin lisansı; özgür olmayanlar işaretli. README ile test bağlı. Sürüm 0.2-dev.",m:"F-Droid için lisans şeffaflığı",t:88},
+ {n:17,b:"round-17-review-rate-age",c:"f1ef176",h:"04:47",name:"Sınama önbelleği atlıyor, eski kur uyarısı",what:"Kendini sınama her seferinde gerçekten çeviriyor; yedek motorun cevabı önbelleğe girmiyor. Kur 3 günden eskiyse 💰 satırında hatırlatma.",m:"İncelemede 1 gerçek hata, düzeltildi",t:91,fix:2}
 ];
-const F=[["Bas-konuş, gürültü filtresi",0],["İki tuş, dil sabitleme",1],["Uzun cümle düzeltmesi",2],["Fiyat ve TL karşılığı",2],["Büyük göster, temizle",3],["42 hazır cümle",3],["Geçmiş, paylaşma",4],["Ses seviyesi uyarısı",4],["Kendini sınama",5],["Rehber, yazı boyutu",6],["Dubai yer adları",7],["Karşı taraf hızlı cevap",8],["Gürültüye göre filtre",9],["Süre satırı, TalkBack",10],["Düzelt, döngü temizliği",11],["Ekran açık, güneş modu",12],["Taksi adres kartları",13],["Çeviri ısınma, önbellek",15],["Hakkında, lisanslar",16]];
+const F=[["Bas-konuş, gürültü filtresi",0],["İki tuş, dil sabitleme",1],["Uzun cümle düzeltmesi",2],["Fiyat ve TL karşılığı",2],["Büyük göster, temizle",3],["42 hazır cümle",3],["Geçmiş, paylaşma",4],["Ses seviyesi uyarısı",4],["Kendini sınama",5],["Rehber, yazı boyutu",6],["Dubai yer adları",7],["Karşı taraf hızlı cevap",8],["Gürültüye göre filtre",9],["Süre satırı, TalkBack",10],["Düzelt, döngü temizliği",11],["Ekran açık, güneş modu",12],["Taksi adres kartları",13],["Çeviri ısınma, önbellek",15],["Hakkında, lisanslar",16],["Eski kur uyarısı",17]];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fixed=new Set(R.filter(r=>r.fix).map(r=>r.n));
 let h='<div></div>'+R.map(r=>`<div class="h${fixed.has(r.n)?' fixr':''}">T${r.n}</div>`).join('');
