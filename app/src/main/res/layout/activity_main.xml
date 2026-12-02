@@ -31,6 +31,7 @@
                 android:letterSpacing="0.1" />
             <Button
                 android:id="@+id/trBig"
+                android:contentDescription="Son Türkçe çeviriyi tam ekran göster"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
@@ -38,6 +39,7 @@
                 android:text="⛶ Büyük" />
             <Button
                 android:id="@+id/trReplay"
+                android:contentDescription="Son Türkçe çeviriyi tekrar oku"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
@@ -95,30 +97,35 @@
             android:orientation="horizontal">
             <Button
                 android:id="@+id/mode"
+                android:contentDescription="Dil seçimi: otomatik, Türkçe, Arapça ya da İngilizce"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Dil: Oto" />
             <Button
                 android:id="@+id/voice"
+                android:contentDescription="Ses: kadın, erkek ya da Google"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="🔈 Kadın" />
             <Button
                 android:id="@+id/flip"
+                android:contentDescription="Türkçe yarıyı ters çevir, karşılıklı oturmak için"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:text="⇅" />
             <Button
                 android:id="@+id/phrases"
+                android:contentDescription="Hazır cümleler"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:text="📖" />
             <Button
                 android:id="@+id/more"
+                android:contentDescription="Diğer: paylaş, temizle, kur, yazı boyutu, yardım, kendini sına"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
@@ -169,6 +176,7 @@
                 android:textStyle="bold" />
             <Button
                 android:id="@+id/arBig"
+                android:contentDescription="Karşı tarafın son çevirisini tam ekran göster"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
@@ -176,6 +184,7 @@
                 android:text="⛶" />
             <Button
                 android:id="@+id/arReplay"
+                android:contentDescription="Karşı tarafın son çevirisini tekrar oku"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
@@ -250,6 +259,7 @@
         android:paddingBottom="4dp">
         <Button
             android:id="@+id/talkTr"
+                android:contentDescription="Türkçe konuşmak için basılı tutun"
             android:layout_width="0dp"
             android:layout_height="96dp"
             android:layout_weight="1"
@@ -261,6 +271,7 @@
             android:textStyle="bold" />
         <Button
             android:id="@+id/talkPartner"
+                android:contentDescription="Karşı taraf konuşurken basılı tutun"
             android:layout_width="0dp"
             android:layout_height="96dp"
             android:layout_weight="1"

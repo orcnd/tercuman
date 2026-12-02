@@ -182,6 +182,8 @@ class Conversation(
     }
 
     private suspend fun process(job: Job) {
+        val started = System.currentTimeMillis()
+        var asrMs: Long? = null
         if (job is Partner) {
             ui.show(partner, job.shown, Kind.TYPED)
             ui.show(Lang.TR, job.said, Kind.TRANSLATED)
@@ -224,6 +226,7 @@ class Conversation(
                 }
                 if (heard == null) { ui.status("Ses algılanmadı. $HOLD_TEXT"); return }
                 Log.i(TAG, "heard ${heard.lang} in ${heard.millis} ms: ${heard.text}")
+                asrMs = heard.millis
                 if (LangRouting.isJunk(heard.text)) { ui.status(idleText()); return }
                 val fixed = Glossary.fix(heard.text, heard.lang)
                 if (fixed != heard.text) Log.i(TAG, "glossary: ${heard.text} -> $fixed")
@@ -248,8 +251,10 @@ class Conversation(
             ui.show(Lang.TR, it, Kind.PRICE)
         }
         lastTranslation[to] = out.text
+        val timing = Timing.line(asrMs, out.millis, System.currentTimeMillis() - started)
+        Log.i(TAG, "timing $timing")
         speak(out.text, to)
-        ui.status(idleText())
+        ui.status(idleText() + "\n" + timing)
     }
 
     /** Speaks and waits until done or until the talk button is pressed. */

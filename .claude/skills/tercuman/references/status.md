@@ -85,6 +85,11 @@
   into Sharjah, "no card" into "Nol card" or "Dera" into Deira (names under 6 letters must match exactly), keeps
   written endings on correctly heard names, never spans a comma; the price pad reads "1,500" as 1500. 70 tests.
 
+- **Round 10 `round-10-timing-a11y`:** after each turn the status shows a timing line (recognition, translation,
+  time until the voice starts; also logged as `timing`), so slow steps are visible in the field. Every emoji-only
+  control has a Turkish TalkBack description. Android lint: 0 errors, 51 warnings (styling, hardcoded strings;
+  backup is already off, so history never goes to a cloud backup). 72 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

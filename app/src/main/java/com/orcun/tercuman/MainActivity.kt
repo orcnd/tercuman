@@ -333,6 +333,7 @@ class MainActivity : Activity(), Conversation.Ui {
             text = label; isAllCaps = false; setOnClickListener { onTap() }
         })
         chip("🔢") { askPartnerPrice(lang) }
+        row.getChildAt(row.childCount - 1).contentDescription = QuickReplies.pricePadTitle(lang)
         QuickReplies.all.forEach { r -> chip(r.label(lang)) { conversation.partnerReply(r) } }
     }
 
