@@ -38,6 +38,29 @@ class MainActivity : Activity(), Conversation.Ui {
     private lateinit var talkTr: Button
     private lateinit var talkPartner: Button
     private lateinit var level: ProgressBar
+    /** Last talk, translation or tap; the screen stays on for [Screen.AWAKE_MS] after it. */
+    private var lastActivity = 0L
+    private val awakeCheck = object : Runnable {
+        override fun run() {
+            val on = Screen.stayAwake(lastActivity, System.currentTimeMillis())
+            if (on) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            status.postDelayed(this, 30_000)
+        }
+    }
+
+    private fun touched() {
+        lastActivity = System.currentTimeMillis()
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun applyContrast(high: Boolean) {
+        val p = Screen.palette(high)
+        findViewById<View>(R.id.trHalf).setBackgroundColor(p.trBg)
+        findViewById<View>(R.id.arHalf).setBackgroundColor(p.partnerBg)
+        findViewById<TextView>(R.id.trLog).setTextColor(p.ink)
+        findViewById<TextView>(R.id.arLog).setTextColor(p.ink)
+    }
     private val history by lazy { History(java.io.File(filesDir, "history.tsv")) }
     /** The talk button being held; the other one is ignored until it is let go. */
     private var activeTalk: Button? = null
@@ -98,6 +121,7 @@ class MainActivity : Activity(), Conversation.Ui {
         wireInput(R.id.arInput, R.id.arSend) { conversation.partner }
         conversation.partner = Lang.AR
         applyTextScale(prefs().getFloat("textScale", 1f))
+        applyContrast(prefs().getBoolean("highContrast", false))
         if (!prefs().getBoolean("guideSeen", false)) showGuide()
         history.load().forEach {
             (if (it.lang == Lang.TR) trLog else partnerLog).append(it.lang, it.text, it.kind)
@@ -190,6 +214,8 @@ class MainActivity : Activity(), Conversation.Ui {
     override fun onResume() {
         super.onResume()
         refreshReadiness()
+        touched()
+        status.post(awakeCheck)
     }
 
     // ---------- push to talk ----------
@@ -198,6 +224,7 @@ class MainActivity : Activity(), Conversation.Ui {
     private fun wireTalkButton(b: Button, side: Side) = b.setOnTouchListener { v, e ->
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> if (activeTalk == null && canTalk()) {
+                touched()
                 activeTalk = b
                 v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 conversation.startTalking(side); talkLook(b, true)
@@ -351,6 +378,7 @@ class MainActivity : Activity(), Conversation.Ui {
     }
 
     override fun show(lang: Lang, text: String, kind: Conversation.Kind) {
+        touched()
         (if (lang == Lang.TR) trLog else partnerLog).append(lang, text, kind)
         runCatching { history.add(History.Entry(System.currentTimeMillis(), lang, kind, text)) }
             .onFailure { Log.w(TAG, "history write failed", it) }
@@ -365,7 +393,7 @@ class MainActivity : Activity(), Conversation.Ui {
     /** ⋯: share or clear the conversation, set the dirham rate, run the offline self-test. */
     private fun moreMenu() {
         AlertDialog.Builder(this)
-            .setItems(arrayOf("✎ Son duyulanı düzelt", "📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🔠 Yazı boyutu", "❓ Nasıl kullanılır", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
+            .setItems(arrayOf("✎ Son duyulanı düzelt", "📤 Konuşmayı paylaş", "🗑 Konuşmayı temizle", "💱 Dirhem kuru", "🔠 Yazı boyutu", "🌞 Güneş modu (yüksek kontrast)", "❓ Nasıl kullanılır", "🧪 Kendini sına (çevrimdışı)")) { _, i ->
                 when (i - 1) {
                     -1 -> correctLastHeard()
                     0 -> {
@@ -376,7 +404,13 @@ class MainActivity : Activity(), Conversation.Ui {
                     1 -> { trLog.clear(); partnerLog.clear(); conversation.clearHistory(); history.clear(); status("Konuşma temizlendi.") }
                     2 -> askRate()
                     3 -> askTextSize()
-                    4 -> showGuide()
+                    4 -> {
+                        val high = !prefs().getBoolean("highContrast", false)
+                        prefs().edit().putBoolean("highContrast", high).apply()
+                        applyContrast(high)
+                        status(if (high) "Güneş modu açık." else "Güneş modu kapalı.")
+                    }
+                    5 -> showGuide()
                     else -> runSelfTest()
                 }
             }
@@ -442,6 +476,7 @@ class MainActivity : Activity(), Conversation.Ui {
     }
 
     override fun onPause() {
+        status.removeCallbacks(awakeCheck)
         activeTalk?.let { conversation.stopTalking(); talkLook(it, false) }
         activeTalk = null
         super.onPause()

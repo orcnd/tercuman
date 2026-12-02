@@ -81,9 +81,14 @@ object Numbers {
     private fun wordValue(w: String): Long? = lookup(numberWords, w)
         ?: if (w.length > 2 && (w[0] == 'و' || w[0] == 'ب')) numberWords[w.substring(1)] else null
 
-    /** A typed amount like "1,500", "1.250" or "12,50" (thousands groups of three), or null. */
+    /** True for digits and for number words in TR, EN or AR (lowercase, letters and digits only). */
+    fun isNumberWord(w: String): Boolean = w.isNotEmpty() && (westernDigits(w).all { it.isDigit() } || wordValue(w) != null ||
+        w in setOf("sıfır", "sifir", "zero", "صفر"))
+
+    /** A typed amount like "1,500", "1.250", "12,50", "5." or ".5" (thousands groups of three), or null. */
     fun amount(typed: String): Double? {
-        val t = westernDigits(typed.trim())
+        var t = westernDigits(typed.trim()).trimEnd('.', ',')
+        if (t.startsWith('.') || t.startsWith(',')) t = "0$t"
         if (!Regex("\\d+(?:[.,]\\d+)*").matches(t)) return null
         return digitsValue(t)
     }

@@ -97,14 +97,12 @@
             android:orientation="horizontal">
             <Button
                 android:id="@+id/mode"
-                android:contentDescription="Dil seçimi: otomatik, Türkçe, Arapça ya da İngilizce"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Dil: Oto" />
             <Button
                 android:id="@+id/voice"
-                android:contentDescription="Ses: kadın, erkek ya da Google"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -125,7 +123,7 @@
                 android:text="📖" />
             <Button
                 android:id="@+id/more"
-                android:contentDescription="Diğer: paylaş, temizle, kur, yazı boyutu, yardım, kendini sına"
+                android:contentDescription="Diğer: düzelt, paylaş, temizle, kur, yazı boyutu, güneş modu, yardım, kendini sına"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"

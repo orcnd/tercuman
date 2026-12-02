@@ -15,7 +15,11 @@ object Repeats {
         return if (parts.size - out.size >= 2) out.joinToString(" ") else text.trim()
     }
 
-    /** A run of 1 to 4 words repeated three or more times in a row keeps one copy. */
+    /**
+     * A run of words repeated many times in a row keeps one copy: one word needs 5 copies, a phrase of 2 to 4 words
+     * needs 4, so emphasis ("çok çok çok", "no no no") stays as spoken. Digits and number words are never cut:
+     * "beş sıfır sıfır sıfır" is 5000, not a loop.
+     */
     private fun collapseWords(text: String): String {
         val w = text.split(Regex("""\s+""")).filter { it.isNotEmpty() }.toMutableList()
         var changed = true
@@ -26,7 +30,10 @@ object Repeats {
                 while (i + 3 * n <= w.size) {
                     var reps = 1
                     while (i + (reps + 1) * n <= w.size && (0 until n).all { k -> norm(w[i + k]) == norm(w[i + reps * n + k]) }) reps++
-                    if (reps >= 3) {
+                    val numeric = (0 until n).any { k -> Numbers.isNumberWord(norm(w[i + k])) }
+                    if (reps >= (if (n == 1) 5 else 4) && !numeric) {
+                        // The kept copy takes the last copy's punctuation, so the sentence still ends.
+                        w[i + n - 1] = w[i + reps * n - 1]
                         repeat((reps - 1) * n) { w.removeAt(i + n) }
                         changed = true
                         break@loop

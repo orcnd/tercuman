@@ -85,6 +85,8 @@ class NumbersTest {
         assertEquals(12.5, Numbers.amount("12,50")!!, 1e-9)
         assertEquals(45.0, Numbers.amount("٤٥")!!, 1e-9)
         assertEquals(null, Numbers.amount("abc"))
+        assertEquals(5.0, Numbers.amount("5.")!!, 1e-9)
+        assertEquals(0.5, Numbers.amount(".5")!!, 1e-9)
     }
 
     @Test fun samePriceMentionedTwiceIsListedOnce() =

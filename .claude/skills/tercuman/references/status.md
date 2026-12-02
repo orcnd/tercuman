@@ -96,6 +96,13 @@
   before translation (`Repeats`), a guard for the higher token limit of round 2; no eval or phrasebook sentence
   changes. 76 tests.
 
+- **Round 12 `round-12-screen-contrast`:** the screen stays on for 3 minutes after the last talk, translation or tap,
+  then may sleep; "Güneş modu" in ⋯ switches both halves to black on white for sunlight (saved). Review fixes for
+  rounds 9-11: the loop cleanup no longer touches digits or number words ("beş sıfır sıfır sıfır" stayed 5000 only
+  after the fix), needs 5 copies of a word or 4 of a phrase so emphasis stays, keeps the last punctuation; the
+  timing line says "toplam" (until the translation is ready, synthesis not included); TalkBack reads the live
+  language and voice settings; the price pad accepts "5." and ".5". 78 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,
