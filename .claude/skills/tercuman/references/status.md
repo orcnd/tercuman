@@ -79,6 +79,12 @@
   the owner sees and hears "Fiyat: 45 dirhem." with the lira line. Answers and their Turkish are hand written
   (`QuickReplies`). 67 tests.
 
+- **Round 9 `round-9-adaptive-filter`:** noise filter mix chosen per clip from an SNR estimate (0.7 in heavy noise,
+  0.3 in quiet); 280 clip desktop sweep in architecture.md (adaptive CER 0.311 vs fixed 0.5 at 0.322, a small gain).
+  Debug `--ef denoise -1` returns to adaptive. Review fixes for rounds 6-8: the glossary no longer turns "şarj aleti"
+  into Sharjah, "no card" into "Nol card" or "Dera" into Deira (names under 6 letters must match exactly), keeps
+  written endings on correctly heard names, never spans a comma; the price pad reads "1,500" as 1500. 70 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

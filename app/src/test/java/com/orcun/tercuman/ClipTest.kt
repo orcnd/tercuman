@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClipTest {
+    private val SR = Clip.SAMPLE_RATE
 
     @Test fun blendMixesFilteredAndRaw() {
         val raw = floatArrayOf(1f, 1f, 1f)
@@ -52,6 +53,22 @@ class ClipTest {
         // -20 dBFS sits two thirds of the way up the meter.
         val tenth = (32768 * 0.1).toInt().toShort()
         assertEquals(2f / 3, Clip.level(ShortArray(512) { tenth }, 512), 0.01f)
+    }
+
+    @Test fun snrEstimateSeparatesQuietFromNoisyClips() {
+        val rng = java.util.Random(1)
+        val speech = FloatArray(SR) { i -> if (i in SR / 4 until SR * 3 / 4) (kotlin.math.sin(i * 0.05) * 0.3).toFloat() else 0f }
+        fun withNoise(level: Double) = FloatArray(SR) { speech[it] + (rng.nextGaussian() * level).toFloat() }
+        val clean = Clip.snrDb(withNoise(0.001))
+        val noisy = Clip.snrDb(withNoise(0.1))
+        assertTrue("clean $clean", clean > 30)
+        assertTrue("noisy $noisy", noisy < 10)
+        assertEquals(0.0, Clip.snrDb(FloatArray(100)), 1e-9)
+    }
+
+    @Test fun moreFilterInHeavyNoise() {
+        assertEquals(0.3f, Clip.adaptiveMix(30.0), 1e-6f)
+        assertEquals(0.7f, Clip.adaptiveMix(8.0), 1e-6f)
     }
 
     @Test fun maxLengthMatchesWhispersWindow() = assertEquals(28 * Clip.SAMPLE_RATE, Clip.MAX_SAMPLES)

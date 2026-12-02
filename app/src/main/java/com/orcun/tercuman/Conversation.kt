@@ -69,8 +69,8 @@ class Conversation(
     /** Lira per dirham for the price line, or null until the owner sets it (💱). */
     var aedToTry: Double? = null
 
-    /** Noise filter mix, 0..1 (debug builds only change it). */
-    var denoiseMix = CleanAudio.DEFAULT_MIX
+    /** Fixed noise filter mix 0..1 for tests (debug builds only), or null = adaptive per clip. */
+    var denoiseMix: Float? = null
         set(value) { field = value; clean?.mix = value }
 
     fun start() { scope.launch { for (job in jobs) process(job) } }
@@ -214,8 +214,8 @@ class Conversation(
                     withContext(asrThread) {
                         val c = cleaner.prepare(job.samples)
                         Log.i(TAG, "clip ${job.samples.size * 1000L / Clip.SAMPLE_RATE} ms, filter ${c.filterMs} ms " +
-                            "mix ${cleaner.mix}, speech ${c.hasSpeech}")
-                        dump(job.samples, c.samples)
+                            "mix ${c.mix} (snr ${"%.1f".format(java.util.Locale.ROOT, c.snrDb)} dB), speech ${c.hasSpeech}")
+                        dump(job.samples, c.samples, c.mix)
                         val f = LangRouting.forcedFor(job.side, forced)
                         if (c.hasSpeech) engine.transcribe(c.samples, f, p, job.side == Side.PARTNER) else null
                     }
@@ -260,13 +260,13 @@ class Conversation(
     }
 
     /** Debug builds: keeps the raw and the filtered clip side by side, to judge the noise filter on real audio. */
-    private fun dump(raw: FloatArray, cleaned: FloatArray) {
+    private fun dump(raw: FloatArray, cleaned: FloatArray, mix: Float) {
         val dir = utteranceDumpDir ?: return
         runCatching {
             dir.mkdirs()
             val t = System.currentTimeMillis()
             java.io.File(dir, "u-$t-raw.wav").writeBytes(Wav.encodePcm16(raw, Clip.SAMPLE_RATE))
-            java.io.File(dir, "u-$t-mix${(denoiseMix * 100).toInt()}.wav").writeBytes(Wav.encodePcm16(cleaned, Clip.SAMPLE_RATE))
+            java.io.File(dir, "u-$t-mix${(mix * 100).toInt()}.wav").writeBytes(Wav.encodePcm16(cleaned, Clip.SAMPLE_RATE))
             dir.listFiles()?.sortedBy { it.name }?.dropLast(DUMP_KEEP * 2)?.forEach { it.delete() }
         }.onFailure { Log.w(TAG, "clip dump failed", it) }
     }

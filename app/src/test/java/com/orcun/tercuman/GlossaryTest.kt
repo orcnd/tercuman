@@ -29,7 +29,10 @@ class GlossaryTest {
     @Test fun correctTextIsLeftAlone() {
         for (s in listOf("Deira'daki otelimize dönelim.", "Dubai Marina'ya metro ile gidebilir miyiz?",
             "Bizi Jumeirah Plajına götürür müsünüz?", "Bu elbisenin fiyatı ne kadar?", "Merhaba, en yakın metro istasyonu nerede?",
-            "Kara mal değil, ne kadar?", "Bu dere çok güzel.", "Noel'de ne yapıyorsunuz?")) assertEquals(s, tr(s))
+            "Kara mal değil, ne kadar?", "Bu dere çok güzel.", "Noel'de ne yapıyorsunuz?",
+            "Şarj aleti var mı?", "Telefonu şarja takabilir miyim?", "Şarjı bitti.", "Sara nerede?", "Dera geldi mi?",
+            "Dubai Frame'e gidelim.", "Global Village'ın girişi nerede?", "Dubai, mall nerede?")) assertEquals(s, tr(s))
+        for (s in listOf("I have no card.", "No card, only cash.", "Debra is here.")) assertEquals(s, en(s))
         assertEquals("How can I go to Abu Dhabi?", en("How can I go to Abu Dhabi?"))
         assertEquals("Take us to the Dubai Mall, please.", en("Take us to the Dubai Mall, please."))
     }

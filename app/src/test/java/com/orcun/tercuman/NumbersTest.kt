@@ -79,6 +79,14 @@ class NumbersTest {
         assertEquals(emptyList<Price>(), Numbers.prices("Room 405 please"))
     }
 
+    @Test fun typedAmounts() {
+        assertEquals(1500.0, Numbers.amount("1,500")!!, 1e-9)
+        assertEquals(1250.0, Numbers.amount("1.250")!!, 1e-9)
+        assertEquals(12.5, Numbers.amount("12,50")!!, 1e-9)
+        assertEquals(45.0, Numbers.amount("٤٥")!!, 1e-9)
+        assertEquals(null, Numbers.amount("abc"))
+    }
+
     @Test fun samePriceMentionedTwiceIsListedOnce() =
         assertEquals(listOf(Price(40.0, AED)), Numbers.prices("40 dirhem, evet 40 dirhem"))
 

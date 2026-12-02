@@ -17,10 +17,10 @@ import com.k2fsa.sherpa.onnx.VadModelConfig
  */
 class CleanAudio(assets: AssetManager) {
 
-    class Result(val samples: FloatArray, val hasSpeech: Boolean, val filterMs: Long)
+    class Result(val samples: FloatArray, val hasSpeech: Boolean, val filterMs: Long, val mix: Float, val snrDb: Double)
 
-    /** 0 = filter off, 1 = filtered only. Debug builds can change it (`--ef denoise`). */
-    @Volatile var mix = DEFAULT_MIX
+    /** null = choose per clip from its noise ([Clip.adaptiveMix]); 0..1 = fixed (debug `--ef denoise`). */
+    @Volatile var mix: Float? = null
 
     private val denoiser = runCatching {
         OfflineSpeechDenoiser(
@@ -45,13 +45,14 @@ class CleanAudio(assets: AssetManager) {
 
     fun prepare(raw: FloatArray): Result {
         val t0 = System.currentTimeMillis()
-        val m = mix
+        val snr = Clip.snrDb(raw)
+        val m = mix ?: Clip.adaptiveMix(snr)
         val d = denoiser
         val samples = if (d == null || m <= 0f) raw else runCatching {
             Clip.blend(raw, d.run(raw, Clip.SAMPLE_RATE).samples, m)
         }.onFailure { Log.e(TAG, "noise filter failed, using raw audio", it) }.getOrDefault(raw)
         val filterMs = System.currentTimeMillis() - t0
-        return Result(samples, hasSpeech(samples), filterMs)
+        return Result(samples, hasSpeech(samples), filterMs, m, snr)
     }
 
     private fun hasSpeech(samples: FloatArray): Boolean {
@@ -73,7 +74,6 @@ class CleanAudio(assets: AssetManager) {
         const val DENOISER_MODEL = "gtcrn_simple.onnx"
         /** Silero VAD v6.3 (MIT), https://github.com/snakers4/silero-vad/releases/tag/v6.3 */
         const val VAD_MODEL = "silero_vad_v6.onnx"
-        const val DEFAULT_MIX = 0.5f
         private const val WINDOW = 512
         private const val TAG = "Tercuman"
     }

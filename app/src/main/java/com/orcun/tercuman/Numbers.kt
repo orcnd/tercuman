@@ -81,6 +81,13 @@ object Numbers {
     private fun wordValue(w: String): Long? = lookup(numberWords, w)
         ?: if (w.length > 2 && (w[0] == 'و' || w[0] == 'ب')) numberWords[w.substring(1)] else null
 
+    /** A typed amount like "1,500", "1.250" or "12,50" (thousands groups of three), or null. */
+    fun amount(typed: String): Double? {
+        val t = westernDigits(typed.trim())
+        if (!Regex("\\d+(?:[.,]\\d+)*").matches(t)) return null
+        return digitsValue(t)
+    }
+
     private fun digitsValue(t: String): Double {
         val groups = t.split('.', ',')
         if (groups.size == 1) return t.toDouble()

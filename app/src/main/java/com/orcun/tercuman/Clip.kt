@@ -32,6 +32,28 @@ object Clip {
     fun blend(raw: FloatArray, filtered: FloatArray, mix: Float): FloatArray =
         FloatArray(raw.size) { i -> (1 - mix) * raw[i] + mix * (if (i < filtered.size) filtered[i] else 0f) }
 
+    /**
+     * Rough signal-to-noise ratio of a clip in dB: loud 30 ms frames (90th percentile energy) against quiet ones
+     * (20th percentile). A push-to-talk clip has pauses around the words, so the quiet frames are mostly noise.
+     */
+    fun snrDb(x: FloatArray): Double {
+        val frame = SAMPLE_RATE * 3 / 100
+        val n = x.size / frame
+        if (n < 5) return 0.0
+        val e = DoubleArray(n) { f -> var s = 0.0; for (i in f * frame until (f + 1) * frame) s += x[i] * x[i]; s / frame + 1e-12 }
+        e.sort()
+        val loud = e[(0.9 * (n - 1)).toInt()]
+        val quiet = e[(0.2 * (n - 1)).toInt()]
+        return 10 * kotlin.math.log10(loud / quiet)
+    }
+
+    /**
+     * Filter mix for a clip from its estimated SNR ([snrDb]): more filter in heavy noise, little in quiet. Chosen on
+     * the desktop sweep (#24, 28 sentences, street and babble noise at 0 to 30 dB): mean CER 0.311 against 0.322 for
+     * a fixed 50/50 mix. Small, and fitted on the same clips, so it is a sensible default rather than a proven win.
+     */
+    fun adaptiveMix(snrDb: Double): Float = if (snrDb >= 15.0) 0.3f else 0.7f
+
     /** Counts the tail after release; pressing again before it runs out continues the same clip. */
     class Tail(private val samples: Int = TAIL_SAMPLES) {
         private var left = samples

@@ -27,6 +27,11 @@ the first word in quiet audio. The owner chose push-to-talk: the clip is never c
 the owner decides when the phone listens. Continuous listening would need echo cancellation (WebRTC AEC3); notes in
 issue #24.
 
+Noise filter, larger check (round 9, 28 sentences, street and babble at 0 to 30 dB, 280 clips, mean CER): raw
+0.324, mix 0.3 0.319, mix 0.5 0.322, mix 0.7 0.320. The mix matters little on average; the 7 sentence result below
+overstated it. The app now picks the mix per clip from an SNR estimate (`Clip.snrDb`): 0.7 under 15 dB, 0.3 above,
+CER 0.311 on the same clips (fitted on them, so treat it as a default to re-check on phone recordings).
+
 Noise filter: GTCRN alone made Whisper worse on the desktop check (CER at 5 dB street noise 0.39 → 0.71), a 50/50
 mix with the raw clip made it better in street noise (0.39 → 0.28) and about equal in babble. 38 ms per second of
 audio on the Mac. Debug builds dump `u-<t>-raw.wav` and `u-<t>-mix50.wav` per clip and accept `--ef denoise 0..1`,

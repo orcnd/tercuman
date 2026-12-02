@@ -124,7 +124,8 @@ class MainActivity : Activity(), Conversation.Ui {
         if (!BuildConfig.DEBUG || i == null) return
         if (i.getBooleanExtra("setup", false)) runSetup()
         if (i.getBooleanExtra("selftest", false)) runSelfTest()
-        if (i.hasExtra("denoise")) conversation.denoiseMix = i.getFloatExtra("denoise", CleanAudio.DEFAULT_MIX).coerceIn(0f, 1f)
+        // --ef denoise 0..1 fixes the filter mix; a negative value goes back to the adaptive mix.
+        if (i.hasExtra("denoise")) conversation.denoiseMix = i.getFloatExtra("denoise", -1f).takeIf { it >= 0f }?.coerceAtMost(1f)
         i.getStringExtra("engine")?.let { e ->
             if (!conversation.translation.prefer(e)) Log.w(TAG, "unknown engine $e, have ${conversation.translation.names}")
         }
@@ -343,7 +344,7 @@ class MainActivity : Activity(), Conversation.Ui {
         }
         AlertDialog.Builder(this).setTitle(QuickReplies.pricePadTitle(lang)).setView(input)
             .setPositiveButton(if (lang == Lang.AR) "تم" else "OK") { _, _ ->
-                input.text.toString().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { conversation.partnerPrice(it) }
+                Numbers.amount(input.text.toString())?.takeIf { it > 0 }?.let { conversation.partnerPrice(it) }
             }
             .show()
     }

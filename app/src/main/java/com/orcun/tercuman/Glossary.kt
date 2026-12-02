@@ -13,7 +13,11 @@ object Glossary {
     private val tr = Locale.forLanguageTag("tr-TR")
 
     /** [attach]: the ending is glued on without an apostrophe (a common noun: "Nol kartı", not "Nol kart'ı"). */
-    private class Term(val canonical: String, val lang: Lang? = null, val aliases: List<String> = emptyList(), val attach: Boolean = false) {
+    /** [firstWords]: the first heard word must be one of these (folded), so "no card" never becomes "Nol card". */
+    private class Term(
+        val canonical: String, val lang: Lang? = null, val aliases: List<String> = emptyList(), val attach: Boolean = false,
+        val firstWords: Set<String>? = null,
+    ) {
         val keys = listOf(fold(canonical)) + aliases.map(::fold)
     }
 
@@ -32,7 +36,7 @@ object Glossary {
         Term("Gold Souk"),
         Term("Spice Souk"),
         Term("Abu Dhabi", aliases = listOf("abu dabi", "abdabi", "abuzabi", "ebu dabi")),
-        Term("Sharjah", aliases = listOf("şarja")),
+        Term("Sharjah"), // no "şarja" alias: it turned "şarj aleti" (phone charger) into Sharjah
         Term("Dubai Frame"),
         Term("Zabeel Park"),
         Term("Global Village"),
@@ -40,8 +44,8 @@ object Glossary {
         Term("Al Barsha"),
         Term("Business Bay"),
         Term("Ibn Battuta"),
-        Term("Nol kart", Lang.TR, attach = true),
-        Term("Nol card", Lang.EN),
+        Term("Nol kart", Lang.TR, attach = true, firstWords = setOf("nol", "noel", "nal")),
+        Term("Nol card", Lang.EN, firstWords = setOf("nol", "noel", "nal")),
     )
 
     /** Lowercase letters only, Turkish letters folded to ASCII one for one (so positions line up). */
@@ -58,7 +62,8 @@ object Glossary {
     )
     private val separateWords = setOf("ne", "mi", "mu", "ile", "ve")
 
-    private fun maxDistance(len: Int) = when { len < 5 -> 0; len < 10 -> 1; else -> 2 }
+    // Short names must be heard exactly: one edit on five letters turned "Dera" into Deira.
+    private fun maxDistance(len: Int) = when { len < 6 -> 0; len < 10 -> 1; else -> 2 }
 
     private fun distance(a: String, b: String): Int {
         var prev = IntArray(b.length + 1) { it }
@@ -70,17 +75,21 @@ object Glossary {
         return prev[b.length]
     }
 
-    private class Match(val words: Int, val term: Term, val rest: String, val score: Int)
+    /** [typed]: the ending was written after an apostrophe, so it is kept exactly as written. */
+    private class Match(val words: Int, val term: Term, val rest: String, val score: Int, val typed: Boolean)
 
     /** Best term for the words starting at [start], or null. */
     private fun match(tokens: List<String>, start: Int, lang: Lang): Match? {
         var best: Match? = null
         for (n in 1..minOf(4, tokens.size - start)) {
+            // A comma or full stop inside the span means the words belong to different phrases.
+            if (tokens.subList(start, start + n - 1).any { t -> t.any { !it.isLetter() && it != '\'' && it != '-' } }) break
             val orig = letters(tokens.subList(start, start + n).joinToString(""))
             val folded = fold(orig)
             if (folded.isEmpty()) continue
             for (t in terms) {
                 if (t.lang != null && t.lang != lang) continue
+                if (t.firstWords != null && fold(tokens[start]) !in t.firstWords) continue
                 for (k in t.keys) {
                     // The window must start where the name starts, or "to Burj Khalifa" would swallow "to".
                     if (folded[0] != k[0]) continue
@@ -92,7 +101,10 @@ object Glossary {
                         val ok = if (lang == Lang.TR) rest in endings || rest in separateWords else rest.isEmpty()
                         if (!ok) continue
                         val score = d * 10 + rest.length + n
-                        if (best == null || score < best.score) best = Match(n, t, orig.substring(len), score)
+                        // Keep a written ending only when the name itself was heard right ("Dubai Frame'e");
+                        // after a misheard name ("Abud Habib'e") the ending is rebuilt for the real name.
+                        val typed = d == 0 && tokens[start + n - 1].contains('\'')
+                        if (best == null || score < best.score) best = Match(n, t, orig.substring(len), score, typed)
                     }
                 }
             }
@@ -108,6 +120,7 @@ object Glossary {
         if (rest.isEmpty()) return name
         if (fold(rest) in separateWords) return "$name $rest"
         val glue = when {
+            m.typed -> rest // "Dubai Frame'e" stays: the written ending follows the spoken name, not the spelling
             !isVowel(name.last().lowercaseChar()) || !isVowel(rest.first()) -> rest
             rest.length == 1 -> "y$rest"                       // Abu Dhabi + e -> Abu Dhabi'ye
             rest == "ın" || rest == "in" || rest == "un" || rest == "ün" -> "n$rest"
