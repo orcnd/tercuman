@@ -44,4 +44,10 @@ class SelfTestTest {
         assertTrue(text.endsWith("Hepsi çalışıyor."))
         assertTrue(SelfTest.report(listOf(r), offline = false).startsWith("⚠️"))
     }
+
+    @Test fun reportCarriesTheMemoryWarning() {
+        val r = SelfTest.Result(SelfTest.cases[2], "Where is the metro station?", Lang.EN, "Metro istasyonu nerede?", 700, 900, 60)
+        val warning = Health.memoryWarning(118, lowMemory = false)
+        assertEquals(warning, SelfTest.report(listOf(r), offline = true, memory = warning).lines()[1])
+    }
 }

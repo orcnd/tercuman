@@ -11,3 +11,4 @@ docs/plans/
 eval-*.tsv
 .claude/settings.local.json
 .remember/
+/runs/

@@ -160,7 +160,8 @@ class MainActivity : Activity(), Conversation.Ui {
         val path = i.getStringExtra("wav") ?: return
         scope.launch {
             Log.i(TAG, "debug wav $path")
-            val samples = withContext(Dispatchers.IO) { Wav.readPcm16(java.io.File(path).readBytes()) }
+            val samples = runCatching { withContext(Dispatchers.IO) { Wav.readPcm16(java.io.File(path).readBytes()) } }
+                .getOrElse { Log.w(TAG, "debug wav unreadable: $path ($it)"); return@launch }
             Log.i(TAG, "queued ${samples.size} samples")
             val side = when (i.getStringExtra("side")) { "owner" -> Side.OWNER; "partner" -> Side.PARTNER; else -> Side.ANY }
             conversation.submitAudio(samples, side)
@@ -177,7 +178,7 @@ class MainActivity : Activity(), Conversation.Ui {
             if (m.isEmpty) {
                 setup.visibility = View.GONE
                 warmTranslation()
-                if (!conversation.isTalking) status(Conversation.READY_TEXT + (volumeWarning()?.let { "\n$it" } ?: ""))
+                if (!conversation.isTalking) status(Conversation.READY_TEXT + listOfNotNull(volumeWarning(), memoryWarning()).joinToString("") { "\n$it" })
                 conversation.preload()
             } else {
                 setup.visibility = View.VISIBLE
@@ -400,6 +401,12 @@ class MainActivity : Activity(), Conversation.Ui {
             .onFailure { Log.w(TAG, "history write failed", it) }
     }
 
+    override fun memoryWarning(): String? {
+        val info = android.app.ActivityManager.MemoryInfo()
+        (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(info)
+        return Health.memoryWarning(info.availMem / (1024 * 1024), info.lowMemory)
+    }
+
     override fun volumeWarning(): String? {
         val am = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
         val s = android.media.AudioManager.STREAM_MUSIC
@@ -517,7 +524,7 @@ class MainActivity : Activity(), Conversation.Ui {
             .setPositiveButton("Tamam", null).show()
         scope.launch {
             val results = conversation.selfTest { p -> dialog.setMessage(p) }
-            val report = SelfTest.report(results, isOffline())
+            val report = SelfTest.report(results, isOffline(), memoryWarning())
             Log.i(TAG, "selftest report:\n$report")
             dialog.setMessage(report)
         }

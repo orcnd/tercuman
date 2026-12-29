@@ -65,8 +65,9 @@ object SelfTest {
     private fun sec(ms: Long) = "%.1f".format(java.util.Locale.ROOT, ms / 1000.0).replace('.', ',')
 
     /** Turkish report, one line per language, plus the network note. */
-    fun report(results: List<Result>, offline: Boolean): String = buildString {
+    fun report(results: List<Result>, offline: Boolean, memory: String? = null): String = buildString {
         appendLine(if (offline) "📴 İnternet kapalı: gerçek çevrimdışı sınama." else "⚠️ İnternet açık. Uçak modunda tekrar deneyin.")
+        memory?.let { appendLine(it) }
         for (r in results) {
             append(if (r.ok) "✅ " else "❌ ").append(r.case.lang.trName).append(": ")
             if (r.error != null) { appendLine(r.error); continue }

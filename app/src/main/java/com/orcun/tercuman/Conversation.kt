@@ -33,6 +33,8 @@ class Conversation(
         fun level(value: Float) {}
         /** A warning when the phone would speak too quietly to be heard, else null. */
         fun volumeWarning(): String? = null
+        /** A warning when the phone is short of memory for the models, else null. */
+        fun memoryWarning(): String? = null
     }
 
     enum class Kind { HEARD, TYPED, TRANSLATED, PRICE }
@@ -187,6 +189,7 @@ class Conversation(
     private suspend fun process(job: Job) {
         val started = System.currentTimeMillis()
         var asrMs: Long? = null
+        var clipMs: Long? = null
         if (job is Partner) {
             ui.show(partner, job.shown, Kind.TYPED)
             ui.show(Lang.TR, job.said, Kind.TRANSLATED)
@@ -230,6 +233,7 @@ class Conversation(
                 if (heard == null) { ui.status("Ses algılanmadı. $HOLD_TEXT"); return }
                 Log.i(TAG, "heard ${heard.lang} in ${heard.millis} ms: ${heard.text}")
                 asrMs = heard.millis
+                clipMs = job.samples.size * 1000L / Clip.SAMPLE_RATE
                 if (LangRouting.isJunk(heard.text)) { ui.status(idleText()); return }
                 val fixed = Glossary.fix(Repeats.clean(heard.text), heard.lang)
                 if (fixed != heard.text) Log.i(TAG, "glossary: ${heard.text} -> $fixed")
@@ -257,8 +261,10 @@ class Conversation(
         lastTranslation[to] = out.text
         val timing = Timing.line(asrMs, out.millis, System.currentTimeMillis() - started)
         Log.i(TAG, "timing $timing")
+        val slow = asrMs != null && clipMs != null && Health.slow(clipMs, asrMs)
+        if (slow) Log.w(TAG, "slow recognition: $asrMs ms for a $clipMs ms clip, ${ui.memoryWarning() ?: "memory ok"}")
         speak(out.text, to)
-        ui.status(idleText() + "\n" + timing)
+        ui.status(idleText() + "\n" + timing + if (slow) "\n" + (ui.memoryWarning() ?: Health.SLOW_TEXT) else "")
     }
 
     /** Speaks and waits until done or until the talk button is pressed. */
