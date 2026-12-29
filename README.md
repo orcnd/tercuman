@@ -13,7 +13,7 @@ phone with no internet.
 ## How it works
 
 ```
-mic → Silero VAD (cuts sentences) → Whisper small int8 (speech → text, detects TR/AR/EN)
+hold to talk → GTCRN noise filter → Whisper small int8 (speech → text, detects TR/AR/EN)
     → Arabic only: Moonshine base ar (re-transcribes, better on Gulf phrasing)
     → ML Kit on-device translation (TR ⇄ AR, TR ⇄ EN)
     → Supertonic 3 neural TTS (TR/AR/EN, streamed) or Google TTS → speaker
@@ -25,7 +25,10 @@ mic → Silero VAD (cuts sentences) → Whisper small int8 (speech → text, det
   button forces TR, AR or EN when detection misbehaves.
 - **Voice (`🔈` button):** Supertonic 3 female or male voice, or Google's offline voices. Supertonic is warmed up in
   the background when the app starts; on a Galaxy S20 FE speech starts about 1 s after translation.
-- **No self-echo:** the microphone is muted while the phone speaks.
+- **Push to talk:** hold the big button at the bottom while speaking, let go to translate. Pressing it stops the
+  phone's voice, so the app never hears itself.
+- **Noise filter:** GTCRN cleans the clip; it is mixed with the raw audio, which recognised better than the
+  filtered audio alone in our tests.
 - **Face-to-face mode (`⇅`):** turns the Turkish half 180°, so with the phone flat on a table each
   person reads their own half.
 - **Arabic is Modern Standard Arabic,** not the Emirati dialect. MSA is understood everywhere in the Gulf; a
@@ -54,13 +57,15 @@ The release build is signed with the debug key so it can be sideloaded.
 
 | File | Role |
 |---|---|
-| `Listener.kt` | AudioRecord 16 kHz + Silero VAD (sherpa-onnx), emits one sentence at a time |
+| `PushToTalk.kt` | Records 16 kHz audio while the talk button is held |
+| `CleanAudio.kt` | GTCRN noise filter and a Silero VAD speech check (sherpa-onnx) |
 | `Asr.kt` | Whisper small int8 (sherpa-onnx 2.0.3) with TR/AR/EN detection; Moonshine for Arabic |
 | `Translator.kt` | ML Kit translate, TR ⇄ AR and TR ⇄ EN |
 | `NeuralVoice.kt` | Supertonic 3 TTS (sherpa-onnx), streamed to AudioTrack |
 | `Speaker.kt` | Android TTS fallback, picks an installed offline voice |
 | `ModelStore.kt` | Downloads Whisper, Moonshine and Supertonic files from Hugging Face (with retries) |
-| `MainActivity.kt` | Split screen, queue of utterances, mute-while-speaking |
+| `Conversation.kt` | Queue of clips and typed text: recognise, translate, speak |
+| `MainActivity.kt` | Split screen and the talk button |
 
 ## Later: a natural Gulf Arabic model
 
@@ -75,6 +80,7 @@ The app's code is under the [MIT License](LICENSE). The models it downloads have
 |---|---|---|
 | Whisper small | MIT | yes |
 | Silero VAD | MIT | yes |
+| GTCRN noise filter | MIT | yes |
 | Supertonic 3 | code MIT, weights probably OpenRAIL-M (being checked) | weights: no |
 | Moonshine base ar | Moonshine Community License, non-commercial | no |
 | ML Kit translation | Google terms, closed source | no |

@@ -30,6 +30,7 @@ class Speaker(context: Context, onReady: () -> Unit) {
             override fun onDone(id: String) = finish(id)
             @Deprecated("Deprecated in Java") override fun onError(id: String) = finish(id)
             override fun onError(id: String, errorCode: Int) = finish(id)
+            override fun onStop(id: String, interrupted: Boolean) = finish(id)
         })
     }
 

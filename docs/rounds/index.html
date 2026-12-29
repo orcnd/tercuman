@@ -1,0 +1,173 @@
+<title>Tercüman sürümleri</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Noto+Naskh+Arabic:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a release comparison for the owner, read on a phone or laptop
+   IDEA the app's own split screen: Turkish red on top, partner green below, one line per round
+   PICTURE a feature ribbon chart: every capability is a row, it fills from the round it arrived in
+   COLOUR white ground, ink, Turkish red #c8102e, partner green #0e6e5c, amber for review fixes
+   TYPE Instrument Sans 700 display + Instrument Sans text, Noto Naskh Arabic for Arabic lines
+   LAYOUT title and key figures across the top, ribbon chart full width, then rounds as rows, measurements, choice */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121514);--ink:light-dark(#151817,#ecefee);--mute:light-dark(#5d6563,#9aa4a1);--line:light-dark(#e2e6e5,#2b3230);--tr:light-dark(#c8102e,#ff5a6e);--ar:light-dark(#0e6e5c,#3fc3a6);--fix:light-dark(#b86e00,#f0b04a);--panel:light-dark(#f4f7f6,#1a1f1e);--empty:light-dark(#eef1f0,#202725)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:-.01em;margin:0 0 14px}
+p{margin:0 0 12px;max-width:70ch}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:end}
+.lead{font-size:17px;color:var(--mute)}
+.warn{border-left:4px solid var(--fix);background:var(--panel);padding:10px 14px;margin-top:14px;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:clamp(26px,3.4vw,36px);line-height:1.05;letter-spacing:-.02em;white-space:nowrap}
+.stat span{font-size:14px;color:var(--mute)}
+.stat .up{color:var(--ar)}
+.ribbon{margin-top:clamp(20px,3vw,32px);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
+.rib{display:grid;grid-template-columns:minmax(150px,260px) repeat(18,minmax(15px,1fr));gap:3px;align-items:center;min-width:560px}
+.rib .h{font-size:13px;color:var(--mute);text-align:center}
+.rib .h.fixr{color:var(--fix);font-weight:700}
+.rib .l{font-size:14px;padding-right:8px;line-height:1.25}
+.cell{height:20px;border-radius:3px;background:var(--empty)}
+.cell.on{background:var(--ar)}
+.cell.new{background:var(--tr)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.rounds{display:grid;gap:0;border-top:1px solid var(--line)}
+.round{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,.9fr) 70px;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.round .n{font-size:30px;font-weight:700;letter-spacing:-.02em;color:var(--tr);line-height:1}
+.round .n small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:4px}
+.round h3{font-size:18px;margin:0 0 4px;line-height:1.25}
+.round code{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.round .what{font-size:15px}
+.round .m{font-size:14px;color:var(--mute)}
+.round .t{font-size:20px;font-weight:700;text-align:right;white-space:nowrap}
+.round .t small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--fix);margin-top:6px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,3vw,32px)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.box h3{font-size:18px;margin:0 0 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.best{color:var(--ar);font-weight:700}
+.bar{height:10px;border-radius:5px;background:var(--empty);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ar)}
+.ar{font-family:"Noto Naskh Arabic",serif;direction:rtl;unicode-bidi:isolate}
+.pick{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start}
+.pick ol{margin:0;padding-left:20px}
+.pick li{margin-bottom:8px}
+footer{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+@media(max-width:820px){.top,.cols,.pick{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.round{grid-template-columns:52px minmax(0,1fr) 56px}.round .m{grid-column:2/4}.round .n{font-size:24px}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Tercüman sürümleri</h1>
+      <p class="lead">Bas-konuş sürümünden başlayarak 2 Aralık gecesi 00:40 ile 05:40 arasında 17 tur. Her tur ayrı bir branch, bir öncekinin üstüne kurulu ve tek başına kurulabilir bir APK.</p>
+      <div class="warn"><b>Telefonda denenmedi.</b> Telefon bu sürede bağlı değildi. Her tur birim testleri, APK derlemesi ve Mac'te gerçek modellerle yapılan ölçümlerle kontrol edildi. Turlar sadece bilgisayarda, GitHub'a gönderilmedi.</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>17 tur</b><span>17 branch, hepsi derleniyor</span></div>
+      <div class="stat"><b class="up">28 → 91</b><span>birim testi, hepsi geçiyor</span></div>
+      <div class="stat"><b>1.241 → 2.410</b><span>satır Kotlin, 16 → 29 dosya</span></div>
+      <div class="stat"><b>28</b><span>6 kod incelemesinde bulunup düzeltilen hata ve not</span></div>
+    </div>
+  </div>
+
+  <div class="ribbon" aria-label="Özelliklerin hangi turda geldiği">
+    <div class="rib" id="rib"></div>
+    <div class="legend"><span><i style="background:var(--tr)"></i>o turda geldi</span><span><i style="background:var(--ar)"></i>sonraki turlarda var</span><span style="color:var(--fix)"><b>T3, T6, T9, T12, T14, T17</b> önceki turların kod incelemesi düzeltmelerini de içerir</span></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Tur tur ne değişti</h2>
+  <div class="rounds" id="rounds"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>Ölçülenler (Mac, telefondaki modellerle)</h2>
+  <div class="cols">
+    <div class="box">
+      <h3>Uzun Türkçe cümlenin sonu (T2, #25)</h3>
+      <p>Hızlı okunan 3 uzun cümle. Whisper'ın saniyede 6 token sınırı sonu kesiyordu.</p>
+      <div class="scroll"><table><tr><th></th><th>sonu kesilen</th></tr><tr><td>önce (6 token/sn)</td><td>3 / 3</td></tr><tr><td>sonra (15 token/sn)</td><td class="best">0 / 3</td></tr></table></div>
+    </div>
+    <div class="box">
+      <h3>Dubai yer adları (T7)</h3>
+      <p>18 cümle, Mac sesleri okudu. Whisper 14 adı yanlış duydu; sözlük 10'unu düzeltti, 100'den fazla gündelik cümleye dokunmadı.</p>
+      <div class="bar"><i style="width:71%"></i></div>
+      <p class="m" style="margin-top:8px;font-size:14px;color:var(--mute)">"Burj Kalifane" → Burj Khalifa ne, "Abud Habib'e" → Abu Dhabi'ye, "Noel kartı" → Nol kartı. Kaçanlar: "Molov dej mi rejc", "Gord Solca", Arap harfiyle yazılan Sharjah.</p>
+    </div>
+    <div class="box">
+      <h3>Gürültü filtresi karışımı (T0, T9)</h3>
+      <p>28 cümle × sokak ve kalabalık gürültüsü × 5 seviye = 280 kayıt, ortalama karakter hata oranı (düşük iyi).</p>
+      <div class="scroll"><table><tr><th>ayar</th><th>hata</th></tr><tr><td>filtresiz</td><td>0,324</td></tr><tr><td>sabit %50 (T0)</td><td>0,322</td></tr><tr><td>gürültüye göre (T9)</td><td class="best">0,311</td></tr></table></div>
+      <p style="font-size:14px;color:var(--mute);margin-top:8px">Fark küçük ve kural aynı kayıtlarla seçildi. Telefondaki gerçek kayıtlarla yeniden bakılmalı.</p>
+    </div>
+    <div class="box">
+      <h3>Kendini sınama fikri (T5)</h3>
+      <p>Uygulama kendi sesiyle konuşup kendi kulağıyla dinliyor. Mac'te aynı zincir:</p>
+      <div class="scroll"><table><tr><th>dil</th><th>dil tespiti</th><th>metin</th></tr><tr><td>Türkçe</td><td class="best">doğru</td><td>birebir</td></tr><tr><td>Arapça</td><td class="best">doğru</td><td>1 harf farklı</td></tr><tr><td>İngilizce</td><td class="best">doğru</td><td>birebir</td></tr></table></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap pick">
+  <div>
+    <h2>Hangisini kurmalı</h2>
+    <p><b>Tur 17</b> (<code>round-17-review-rate-age</code>) hepsini içeriyor: önceki 16 turun özellikleri ve altı kod incelemesinin düzeltmeleri. Daha az değişiklikle başlamak istersen <b>Tur 3</b> Dubai için en çok işe yarayan çekirdeği verir: iki tuş, tam cümle, fiyatlar, büyük gösterim ve hazır cümleler.</p>
+    <p>Tek bir sürüm olarak <code>main</code>'e almak senin onayına bağlı. Önce telefonda doğrulama gerekiyor.</p>
+  </div>
+  <div class="box">
+    <h3>Sıradaki adımlar</h3>
+    <ol>
+      <li>Telefonda Kablosuz hata ayıklama açılır, Tur 17 kurulur.</li>
+      <li>⋯ → 🧪 Kendini sına, uçak modunda çalıştırılır.</li>
+      <li>İki tuşla birkaç gerçek konuşma; kayıtlarla filtre ayarı kontrol edilir.</li>
+      <li>Onaylanırsa branch'ler gönderilir, PR açılır.</li>
+    </ol>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Tercüman, çevrimdışı Türkçe ⇄ Arapça / İngilizce sesli çevirmen, MIT lisanslı. Turlar <code>../tercuman-wt/rounds</code> klasöründe; her branch ve commit yukarıdaki listede.</div></footer>
+
+<script>
+{
+const R=[
+ {n:0,b:"round-0-baseline",c:"ca0f683",h:"00:40",name:"Bas-konuş ve gürültü filtresi",what:"Tuşa basılıyken kayıt, bırakınca 300 ms daha. GTCRN gürültü filtresi yarı yarıya karıştırılıyor. İlk kelime kaybı bitti.",m:"Başlangıç sürümü",t:28},
+ {n:1,b:"round-1-two-buttons",c:"0e69f7f",h:"00:44",name:"Her konuşana bir tuş",what:"🎤 Türkçe ve 🎤 عربي/English. Türkçe tuşu dili sabitliyor, karşı tarafınki asla Türkçe sanılmıyor. Ses seviyesi çubuğu, titreşim.",m:"Türkçe sabit: 2,33 sn, otomatik: 2,51 sn",t:32},
+ {n:2,b:"round-2-full-sentences-prices",c:"f0d114b",h:"00:48",name:"Tam cümle ve fiyatlar",what:"Uzun cümlelerin sonu artık kesilmiyor (#25). Rakam ya da sözle söylenen fiyatlar 💰 satırında, TL karşılığıyla (#9).",m:"Kesilen cümle 3/3 → 0/3",t:41},
+ {n:3,b:"round-3-show-and-phrases",c:"2b48bc3",h:"01:07",name:"Büyük göster ve hazır cümleler",what:"⛶ son çeviri tam ekran, 🗑 temizle (#5). 📖 8 durumda 42 hazır cümle (#4).",m:"Arapça model incelemesiyle 8 satır düzeltildi",t:47,fix:5},
+ {n:4,b:"round-4-history-share-volume",c:"cea171f",h:"01:24",name:"Geçmiş ve paylaşma",what:"Konuşma kapanıp açılınca kalıyor, metin olarak paylaşılıyor. Medya sesi kısıksa uyarı (#6).",m:"En yeni 200 satır saklanıyor",t:52},
+ {n:5,b:"round-5-self-test",c:"b7677d7",h:"01:42",name:"Kendini sınama",what:"🧪 Uygulama TR, AR ve EN birer cümleyi kendi sesiyle üretip tanıyor ve çeviriyor; internetin kapalı olduğunu da raporluyor. Tek ⋯ menüsü.",m:"Mac'te dil tespiti 3/3",t:57},
+ {n:6,b:"round-6-guide-text-size",c:"ddeb6e6",h:"02:01",name:"Rehber ve yazı boyutu",what:"İlk açılışta 6 adımlık rehber, 4 yazı boyutu.",m:"Açık mikrofona konuşma hatası kapatıldı",t:60,fix:7},
+ {n:7,b:"round-7-dubai-glossary",c:"52ec630",h:"02:18",name:"Dubai yer adları",what:"24 yer adı, Türkçe ekleriyle düzeltiliyor: Burj Khalifa, Abu Dhabi, Palm Jumeirah, Nol kartı.",m:"14 hatanın 10'u düzeldi",t:65},
+ {n:8,b:"round-8-partner-quick-replies",c:"ecee227",h:"02:35",name:"Karşı taraf için tek dokunuş",what:"Evet, Hayır, Bir dakika, Bilmiyorum gibi 8 cevap ve 🔢 fiyat tuşu. Türkçesi anında okunuyor.",m:"Tanıma ve çeviri yok, gecikme yok",t:67},
+ {n:9,b:"round-9-adaptive-filter",c:"0afad92",h:"03:08",name:"Gürültüye göre filtre",what:"Filtre oranı her kayıtta gürültüye göre seçiliyor. \"Şarj aleti\" artık Sharjah olmuyor.",m:"280 kayıt: 0,322 → 0,311",t:70,fix:5},
+ {n:10,b:"round-10-timing-a11y",c:"2835445",h:"03:14",name:"Süre satırı ve ekran okuyucu",what:"Her çeviriden sonra ⏱ tanıma, çeviri, toplam. Emoji tuşlara TalkBack açıklaması.",m:"Lint: 0 hata",t:72},
+ {n:11,b:"round-11-correct-and-repeats",c:"2946f3e",h:"03:30",name:"Düzelt ve döngü temizliği",what:"✎ Son duyulanı elle düzeltip yeniden çevir. Whisper'ın aynı cümleyi tekrar tekrar yazması teke iniyor.",m:"Gündelik cümlelerin hiçbiri değişmiyor",t:76},
+ {n:12,b:"round-12-screen-contrast",c:"0744dbd",h:"03:49",name:"Ekran açık ve güneş modu",what:"Konuşma sürerken ekran 3 dakika kararmıyor. 🌞 Siyah üstüne beyaz yüksek kontrast.",m:"5000 dirhemi 50 yapan hata kapatıldı",t:78,fix:6},
+ {n:13,b:"round-13-address-cards",c:"e61bf75",h:"04:09",name:"Taksi adres kartları",what:"🚕 Kayıtlı adres, şoföre Arapça ve İngilizce \"Lütfen beni buraya götürün\" ile tam ekran.",m:"Konuşmadan, tek dokunuş",t:81},
+ {n:14,b:"round-14-polish",c:"a610b8a",h:"04:11",name:"Son inceleme rötuşları",what:"Tur 12-13 incelemesi gerçek hata bulmadı; üç notu düzeltildi: sayı ifadeleri, \".500\" girişi, kayıtlı yer adları.",m:"İncelemede gerçek hata: 0",t:81,fix:3},
+ {n:15,b:"round-15-warm-cache",c:"508f739",h:"04:28",name:"Isınma ve önbellek",what:"Açılışta dört çeviri yönü arka planda yükleniyor, ilk cümle yavaş olmuyor. Son 200 çeviri saklanıyor, tekrar eden soru anında.",m:"Release APK derleniyor: 55,5 MB",t:86},
+ {n:16,b:"round-16-about-licences",c:"dd67835",h:"04:44",name:"Hakkında ve lisanslar",what:"ℹ Sürüm, gizlilik sözü ve her modelin lisansı; özgür olmayanlar işaretli. README ile test bağlı. Sürüm 0.2-dev.",m:"F-Droid için lisans şeffaflığı",t:88},
+ {n:17,b:"round-17-review-rate-age",c:"f1ef176",h:"04:47",name:"Sınama önbelleği atlıyor, eski kur uyarısı",what:"Kendini sınama her seferinde gerçekten çeviriyor; yedek motorun cevabı önbelleğe girmiyor. Kur 3 günden eskiyse 💰 satırında hatırlatma.",m:"İncelemede 1 gerçek hata, düzeltildi",t:91,fix:2}
+];
+const F=[["Bas-konuş, gürültü filtresi",0],["İki tuş, dil sabitleme",1],["Uzun cümle düzeltmesi",2],["Fiyat ve TL karşılığı",2],["Büyük göster, temizle",3],["42 hazır cümle",3],["Geçmiş, paylaşma",4],["Ses seviyesi uyarısı",4],["Kendini sınama",5],["Rehber, yazı boyutu",6],["Dubai yer adları",7],["Karşı taraf hızlı cevap",8],["Gürültüye göre filtre",9],["Süre satırı, TalkBack",10],["Düzelt, döngü temizliği",11],["Ekran açık, güneş modu",12],["Taksi adres kartları",13],["Çeviri ısınma, önbellek",15],["Hakkında, lisanslar",16],["Eski kur uyarısı",17]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fixed=new Set(R.filter(r=>r.fix).map(r=>r.n));
+let h='<div></div>'+R.map(r=>`<div class="h${fixed.has(r.n)?' fixr':''}">T${r.n}</div>`).join('');
+for(const [name,from] of F){h+=`<div class="l">${esc(name)}</div>`+R.map(r=>`<div class="cell${r.n===from?' new':r.n>from?' on':''}" title="${esc(name)}: T${r.n}"></div>`).join('')}
+document.getElementById('rib').innerHTML=h;
+document.getElementById('rounds').innerHTML=R.map(r=>`<div class="round"><div class="n">T${r.n}<small>${r.h}</small></div><div><h3>${esc(r.name)}</h3><div class="what">${esc(r.what)}</div><code>${esc(r.b)} · ${esc(r.c)}</code>${r.fix?`<div class="tag">+ ${r.fix} inceleme düzeltmesi</div>`:''}</div><div class="m">${esc(r.m)}</div><div class="t">${r.t}<small>test</small></div></div>`).join('');
+}
+</script>

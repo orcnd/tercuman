@@ -10,7 +10,10 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@17
 ```
 
 Android SDK: `~/Library/Android/sdk` (platform 35, build-tools 35/36). Gradle 8.11.1 wrapper, AGP 8.7.3, Kotlin 2.0.21.
-If Gradle's daemon dies with "terminated unexpectedly", the Mac is short of memory (close the emulator) and re-run.
+Kotlin compiles inside the Gradle daemon (`kotlin.compiler.execution.strategy=in-process` in `gradle.properties`),
+because a separate Kotlin daemon fails to start on the 8 GB Mac. If Gradle's daemon itself dies, close the emulator
+and re-run. `tools/fetch_deps.sh` caches the AAR in `~/.cache/tercuman`, so new worktrees copy it instead of
+downloading 50 MB.
 
 ## Install on the phone (wireless debugging)
 
@@ -29,6 +32,8 @@ mDNS discovery did not work on this network; ask the owner for the connect port.
 ## Debug hooks (debug builds only, `MainActivity.debugHook`)
 
 ```bash
+# put a translation engine first (names: mlkit; more come with #3 and #20)
+$ADB -s $P shell "am start -n com.orcun.tercuman/.MainActivity --es engine mlkit"
 # run setup (downloads models)
 $ADB -s $P shell "am start -n com.orcun.tercuman/.MainActivity --ez setup true"
 # translate typed text as if typed on a half (lang = tr | ar | en)

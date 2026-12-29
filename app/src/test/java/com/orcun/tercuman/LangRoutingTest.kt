@@ -20,6 +20,25 @@ class LangRoutingTest {
     @Test fun turkishLettersBeatEnglishPartner() =
         assertEquals(Lang.TR to true, LangRouting.route("az", "Teşekkürler", Lang.EN))
 
+    @Test fun ownerButtonIsAlwaysTurkish() {
+        assertEquals(Lang.TR, LangRouting.forcedFor(Side.OWNER, null))
+        assertEquals(Lang.TR, LangRouting.forcedFor(Side.OWNER, Lang.EN))
+    }
+    @Test fun partnerButtonUsesTheDilOverrideUnlessItIsTurkish() {
+        assertEquals(null, LangRouting.forcedFor(Side.PARTNER, null))
+        assertEquals(Lang.EN, LangRouting.forcedFor(Side.PARTNER, Lang.EN))
+        assertEquals(null, LangRouting.forcedFor(Side.PARTNER, Lang.TR))
+        assertEquals(Lang.TR, LangRouting.forcedFor(Side.ANY, Lang.TR))
+    }
+    @Test fun partnerClipsNeverBecomeTurkish() {
+        assertEquals(Lang.AR to false, LangRouting.routePartner("ar", "مرحبا", Lang.EN))
+        assertEquals(Lang.EN to false, LangRouting.routePartner("en", "Hello", Lang.AR))
+        assertEquals(Lang.AR to true, LangRouting.routePartner("fa", "شلونك", Lang.EN))
+        assertEquals(Lang.AR to true, LangRouting.routePartner("tr", "selam aleykum", Lang.AR))
+        assertEquals(Lang.EN to true, LangRouting.routePartner("tr", "yes please", Lang.EN))
+        assertEquals(Lang.EN to true, LangRouting.routePartner("de", "Where is the toilet", Lang.AR))
+    }
+
     @Test fun junk() {
         assertTrue(LangRouting.isJunk(""))
         assertTrue(LangRouting.isJunk("..."))

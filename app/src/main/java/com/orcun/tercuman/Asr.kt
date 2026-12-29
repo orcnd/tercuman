@@ -51,9 +51,12 @@ class Asr(private val models: ModelStore) {
         ),
     )
 
-    private fun run(r: OfflineRecognizer, samples: FloatArray): Pair<String, String> {
+    private fun run(r: OfflineRecognizer, samples: FloatArray, whisper: Boolean = false): Pair<String, String> {
         val stream = r.createStream()
         try {
+            // sherpa-onnx stops Whisper at 6 tokens per second of audio by default, which cut the end off fast
+            // Turkish sentences (3 of 3 on the desktop check, #25). Silence never gets here (VAD check first).
+            if (whisper) stream.setOption("max_tokens_per_second", MAX_TOKENS_PER_SECOND)
             stream.acceptWaveform(samples, 16000)
             r.decode(stream)
             val res = r.getResult(stream)
@@ -68,11 +71,14 @@ class Asr(private val models: ModelStore) {
             whisper.setConfig(if (language.isEmpty()) auto else whisperConfig(language))
             whisperLang = language
         }
-        return run(whisper, samples)
+        return run(whisper, samples, whisper = true)
     }
 
-    /** [forced] null means detect TR, AR or EN automatically; [partner] breaks ties for Latin text. */
-    fun transcribe(samples: FloatArray, forced: Lang?, partner: Lang): Heard {
+    /**
+     * [forced] null means detect the language; [partner] breaks ties for Latin text. [partnerOnly] (the partner's
+     * talk button) limits detection to AR and EN.
+     */
+    fun transcribe(samples: FloatArray, forced: Lang?, partner: Lang, partnerOnly: Boolean = false): Heard {
         val t0 = System.currentTimeMillis()
         val lang: Lang
         var text: String
@@ -81,7 +87,7 @@ class Asr(private val models: ModelStore) {
             text = if (forced == Lang.AR) "" else runWhisper(samples, forced.code).first
         } else {
             val (t, rawLang) = runWhisper(samples, "")
-            val (l, redo) = LangRouting.route(rawLang, t, partner)
+            val (l, redo) = if (partnerOnly) LangRouting.routePartner(rawLang, t, partner) else LangRouting.route(rawLang, t, partner)
             lang = l
             text = if (redo && l != Lang.AR) runWhisper(samples, l.code).first else t
         }
@@ -93,4 +99,6 @@ class Asr(private val models: ModelStore) {
     }
 
     fun release() { whisper.release(); arabic.release() }
+
+    private companion object { const val MAX_TOKENS_PER_SECOND = "15" }
 }

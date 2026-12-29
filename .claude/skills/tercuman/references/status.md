@@ -10,6 +10,124 @@
   `distribution.md` for what that rules out (ML Kit, prebuilt AARs, LiteRT-LM binaries) and the anti-features.
 - The backlog below is mirrored as issues; the issues are the source of truth for order and scope from now on.
 
+## In progress
+
+- **#1 (branch `issue-1-extract-conversation-engine`, worktree `../tercuman-wt/issue-1`):** `MainActivity` split into
+  `Conversation`, `Setup`, `VoiceOutput`, `Transcript`, `Wav`, and `TranslationEngine` / `TranslationChain` with
+  `MlKitEngine` as the first engine. Debug extra `--es engine <name>`. 20 unit tests pass, debug APK builds.
+  **Not yet checked on the phone**; next: device-verifier run, then gate, commit approval, PR.
+
+- **#24 first word lost (branch `issue-24-continuous-listening`, stacked on #1):** the owner chose push-to-talk
+  (2026-12-01): a big button at the bottom, held while speaking, 300 ms tail after release, press stops any speech.
+  Continuous listening, the mute window and the VAD cutting are gone (`Listener`, `MicTimeline`, `AudioRing`
+  removed). Clips go through `CleanAudio`: GTCRN noise filter mixed 50/50 with raw (desktop CER check in
+  architecture.md), Silero VAD v6.3 only to reject clips with no speech. 28 unit tests pass, debug APK builds,
+  **not committed, not yet checked on the phone**. Next: install, owner holds and talks in TR/AR/EN, pull
+  `files/utterances` raw/mix pairs, tune `--ef denoise`; then device-verifier, gate, commit approval, PR.
+
+## Improvement rounds (2026-12-02, owner asked for a 5 hour loop; branches `round-<n>-<slug>`, stacked)
+
+- **Round 1 `round-1-two-buttons`:** two push-to-talk buttons at the bottom, 🎤 Türkçe and 🎤 عربي/English. The
+  owner's button forces Turkish, the partner's limits detection to AR/EN (`LangRouting.forcedFor`, `routePartner`),
+  so a partner clip can never be read as Turkish and the Azerbaijani/Persian guess plus re-decode is gone. Level
+  meter above the buttons, haptic tick on press and release. Debug hook `--es side owner|partner`. 32 tests.
+  Desktop: forced TR decode 2.33 s vs auto 2.51 s for three sentences; the gain is fewer misdetections, not speed.
+
+- **Round 2 `round-2-full-sentences-prices`:** #25 fixed: Whisper streams get `max_tokens_per_second=15`
+  (sherpa-onnx default 6 cut the end off 3 of 3 fast Turkish sentences on the desktop check; 15 gave all 3 whole).
+  #9 first cut: pure `Numbers` finds prices in digits (Western or Arabic-Indic, 1.250 / 12,50) and number words
+  (TR, EN, AR incl. و/ب prefixes) next to dirham/AED/TL/USD/EUR; after each translation a large 💰 line on the
+  Turkish half shows e.g. "40 AED ≈ 480 TL". 💱 button sets the lira rate (prefs, offline). 41 tests.
+
+- **Round 3 `round-3-show-and-phrases`:** #5: ⛶ on each half shows its latest translation full screen (white on
+  black, auto-sized, RTL for Arabic, ⇅ to turn it, 🔊 replay); 🗑 clears both halves. #4: 📖 phrasebook, 42 phrases in
+  8 situations (`assets/phrasebook.tsv`, TR/AR/EN, Arabic checked by the translation-reviewer agent, 8 rows reworded;
+  native check still open); a tap shows it on both halves and speaks it in the partner language. Review fixes for
+  rounds 1-2: each clip keeps the side it was pressed with (a quick switch of speaker mislabelled clips), the
+  second talk button is ignored while one is held, prices: "5 bin dirhem" = 5.000, "İki yüz elli" = 250, spoken
+  ranges ("beş on lira") keep the last value, "AED on arrival" is not a price. 47 tests.
+
+- **Round 4 `round-4-history-share-volume`:** the conversation is saved on the phone (`files/history.tsv`, newest
+  200 entries, escaped TSV) and restored on start; 🗑 now opens a menu: share as text (Android share sheet) or
+  clear screen and saved history. #6 first half: a warning in the status line when media volume is off or under a
+  fifth of max, at start and each time the phone speaks (the airplane self-test is still open). 52 tests.
+
+- **Round 5 `round-5-self-test`:** #6 second half: one ⋯ menu (share, clear, dirham rate, self-test) replaces the
+  clear and rate buttons. "Kendini sına" speaks one TR, AR and EN sentence with Supertonic into memory, resamples to 16 kHz, hears
+  it through the noise filter and Whisper (auto language) and translates it; report per language with times,
+  similarity and whether the phone was really offline. Debug hook `--ez selftest true` logs `selftest report`.
+  Desktop round trip: language right 3/3, TR and EN text exact, AR one letter off (Moonshine runs on the phone).
+  57 tests.
+
+- **Round 6 `round-6-guide-text-size`:** six step first-run guide (again from ⋯), text size choice for both
+  halves (4 sizes, saved). Review fixes for rounds 3-5: a speak call queued before a talk press never plays
+  (`VoiceOutput` epoch, `NeuralVoice` cancelled check), phrases go through the job queue, a neural timeout no
+  longer cuts other speech, capital English words ("FIFTY SIX DIRHAMS") and Turkish ("KIRK ALTI") parse, big view
+  shrinks to 12 sp for long text, 🔊 works for restored history, history trims without rewriting on every add and
+  escapes carriage returns, self-test passes cancellation through. 60 tests.
+
+- **Round 7 `round-7-dubai-glossary`:** pure `Glossary` repairs Dubai names Whisper mishears, fuzzy over 1 to 4
+  glued words, keeping Turkish endings ("Burj Kalifane" -> "Burj Khalifa ne", "Abud Habib'e" -> "Abu Dhabi'ye",
+  "Noel kartı" -> "Nol kartı"), 24 places, TR and EN only, applied after recognition and logged (`glossary:`).
+  Desktop: 18 place sentences read by macOS voices, Whisper got 14 names wrong, the glossary fixes 10; misses:
+  "Molov dej mi rejc", "Gord Solca", Sharjah heard as Arabic script, "gold su kindera". No change to any of 100+
+  eval and phrasebook sentences (unit test). 65 tests.
+
+- **Round 8 `round-8-partner-quick-replies`:** a row of one-tap answers on the other person's half, in their
+  language (yes, no, OK, one moment, I don't know, not available, follow me, thank you): the Turkish meaning is
+  shown and read to the owner at once, no recognition or translation. A price pad lets a seller type the price;
+  the owner sees and hears "Fiyat: 45 dirhem." with the lira line. Answers and their Turkish are hand written
+  (`QuickReplies`). 67 tests.
+
+- **Round 9 `round-9-adaptive-filter`:** noise filter mix chosen per clip from an SNR estimate (0.7 in heavy noise,
+  0.3 in quiet); 280 clip desktop sweep in architecture.md (adaptive CER 0.311 vs fixed 0.5 at 0.322, a small gain).
+  Debug `--ef denoise -1` returns to adaptive. Review fixes for rounds 6-8: the glossary no longer turns "şarj aleti"
+  into Sharjah, "no card" into "Nol card" or "Dera" into Deira (names under 6 letters must match exactly), keeps
+  written endings on correctly heard names, never spans a comma; the price pad reads "1,500" as 1500. 70 tests.
+
+- **Round 10 `round-10-timing-a11y`:** after each turn the status shows a timing line (recognition, translation,
+  time until the voice starts; also logged as `timing`), so slow steps are visible in the field. Every emoji-only
+  control has a Turkish TalkBack description. Android lint: 0 errors, 51 warnings (styling, hardcoded strings;
+  backup is already off, so history never goes to a cloud backup). 72 tests.
+
+- **Round 11 `round-11-correct-and-repeats`:** "✎ Son duyulanı düzelt" (first item in ⋯) opens the newest
+  recognised sentence for editing and translates the corrected text, for when Whisper gets a word wrong. Whisper
+  loops ("Teşekkürler. Teşekkürler. Teşekkürler.", a phrase three or more times in a row) are cut to one copy
+  before translation (`Repeats`), a guard for the higher token limit of round 2; no eval or phrasebook sentence
+  changes. 76 tests.
+
+- **Round 12 `round-12-screen-contrast`:** the screen stays on for 3 minutes after the last talk, translation or tap,
+  then may sleep; "Güneş modu" in ⋯ switches both halves to black on white for sunlight (saved). Review fixes for
+  rounds 9-11: the loop cleanup no longer touches digits or number words ("beş sıfır sıfır sıfır" stayed 5000 only
+  after the fix), needs 5 copies of a word or 4 of a phrase so emphasis stays, keeps the last punctuation; the
+  timing line says "toplam" (until the translation is ready, synthesis not included); TalkBack reads the live
+  language and voice settings; the price pad accepts "5." and ".5". 78 tests.
+
+- **Round 13 `round-13-address-cards`:** "🚕 Adres kartları" (first item in ⋯): the owner saves places (name and
+  address, e.g. from the hotel's card); a tap shows a full screen card for the driver: "من فضلك خذني إلى: / Please
+  take me to:" and the place. Saved in preferences, offline, newest first, same name replaces. 81 tests.
+
+- **Round 14 `round-14-polish`:** last review (rounds 12-13) found no real bug; its three notes are fixed: loop
+  cleanup treats a phrase as a number only when every word is one ("bir şey bir şey ..." is cut again), the price
+  pad reads ".500" as 0.5, saved places are compared after cleaning. The comparison page of all rounds is in
+  `docs/rounds/index.html`. 81 tests. Next: install round 14 on the phone, run the self-test in airplane mode,
+  real conversations with both buttons, then the owner decides what goes to `main`.
+
+- **Round 15 `round-15-warm-cache`:** all four translation directions are run once in the background when the app
+  is ready (logged as `translation warm-up`), so the first real sentence does not pay ML Kit's model load. The
+  chain keeps the newest 200 answers by (first engine, direction, text): a repeated question or phrase is answered
+  at once (`Translated.cached`); failures are not cached and `prefer` bypasses old entries. Release APK builds
+  (55.5 MB, debug-key signed for sideloading). 86 tests.
+
+- **Round 16 `round-16-about-licences`:** "ℹ Hakkında ve lisanslar" in ⋯: version, the privacy promise (nothing
+  leaves the phone during a conversation, history stays local) and every model with its role and licence, marked
+  when not free; a unit test keeps it in step with the README licence table. versionName 0.1 -> 0.2-dev. 88 tests.
+
+- **Round 17 `round-17-review-rate-age`:** review fixes for rounds 14-16: the self-test always asks the engines
+  (`useCache = false`), so a second run cannot pass on a cached answer; fallback answers are not cached; the
+  engine log line says `cached=`. The 💰 line reminds when the dirham rate is 3 or more days old (rate date saved
+  with it). 91 tests.
+
 ## Done (v0.1, verified on the phone)
 
 - Offline loop works end to end on the S20 FE: continuous listening, TR/AR/EN detection, ML Kit translation,

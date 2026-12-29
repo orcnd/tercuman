@@ -7,4 +7,7 @@
     <color name="tr_accent">#C8102E</color>
     <color name="ar_accent">#0E6E5C</color>
     <color name="bar_bg">#1B1B1B</color>
+    <color name="talk_idle">#0E6E5C</color>
+    <color name="talk_live">#E8A317</color>
+    <color name="talk_tr">#C8102E</color>
 </resources>

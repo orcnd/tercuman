@@ -10,7 +10,8 @@ Reply to the owner in Turkish. Issue: #$1 on `orcnd/tercuman`.
 3. Workspace. Slug = 3-4 words of the title, kebab-case, ASCII.
    - If `git worktree list` already shows `../tercuman-wt/issue-$1`, reuse it.
    - Otherwise: `git fetch origin && git worktree add ../tercuman-wt/issue-$1 -b issue-$1-<slug> origin/main`.
-   - In the new worktree run `tools/fetch_deps.sh` (the AAR is not in git).
+   - In the new worktree run `tools/fetch_deps.sh` (the AAR is not in git; it is cached in `~/.cache/tercuman`)
+     and copy `local.properties` from the main checkout.
    - Write the session marker: `mkdir -p ~/.tercuman/sessions && echo $1 > ~/.tercuman/sessions/$CLAUDE_CODE_SESSION_ID`.
 4. From now on every edit and build happens under `../tercuman-wt/issue-$1`. The main checkout stays on `main`.
 5. Print a short summary: issue title, milestone, branch, worktree path, whether the phone is reachable
